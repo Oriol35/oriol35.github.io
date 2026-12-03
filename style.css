@@ -1282,8 +1282,8 @@ a.contact-link:focus-visible {
       "mantra mantra"
       "sub sub"
       "fetch logo";
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 18px 16px;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 18px 0;
     align-items: start;
     min-height: 0;
     padding-top: 56px;
@@ -1314,6 +1314,7 @@ a.contact-link:focus-visible {
     display: block;
     grid-area: logo;
     align-self: center;
+    justify-self: center;
     width: 84px;
     margin-top: 14px;
     fill: var(--accent);
