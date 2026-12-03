@@ -106,6 +106,7 @@ arrows.forEach((arrow) => {
 
 document.addEventListener("keydown", (event) => {
   if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+  if (event.target.closest?.(".snap-track")) return;
   if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
     event.preventDefault();
     goTo(current + (event.key === "ArrowLeft" ? -1 : 1));
@@ -155,6 +156,55 @@ new ResizeObserver(([entry]) => {
   const height = entry.borderBoxSize[0].blockSize;
   root.style.setProperty("--education-height", `${height}px`);
 }).observe(document.querySelector(".education"), { box: "border-box" });
+
+document.querySelectorAll("[data-since]").forEach((days) => {
+  const elapsed = Date.now() - new Date(days.dataset.since).getTime();
+  days.textContent = Math.floor(elapsed / 86400000).toLocaleString("en");
+});
+
+document.querySelectorAll(".snap").forEach((snap) => {
+  const track = snap.querySelector(".snap-track");
+  const count = snap.querySelector(".snap-count");
+  const [prev, next] = snap.querySelectorAll(".snap-arrows button");
+  const total = track.children.length;
+  const pad = (n) => String(n).padStart(2, "0");
+
+  function update() {
+    const index = Math.round(track.scrollLeft / track.clientWidth);
+    count.textContent = `${pad(index + 1)} / ${pad(total)}`;
+    prev.disabled = index === 0;
+    next.disabled = index >= total - 1;
+  }
+
+  [prev, next].forEach((button) => {
+    button.addEventListener("click", () => {
+      track.scrollBy({ left: Number(button.dataset.dir) * track.clientWidth });
+    });
+  });
+  track.addEventListener("scroll", update, { passive: true });
+  update();
+});
+
+const techBody = document.querySelector(".tech-body");
+const techGrid = document.querySelector(".tech-grid");
+const staticGrid = matchMedia("(hover: none), (prefers-reduced-motion: reduce)");
+let gridFade;
+
+function hideGrid() {
+  techGrid.classList.remove("lit");
+}
+
+techBody.addEventListener("pointermove", (event) => {
+  if (staticGrid.matches || event.pointerType !== "mouse") return;
+  const box = techBody.getBoundingClientRect();
+  techGrid.style.setProperty("--mx", `${event.clientX - box.left}px`);
+  techGrid.style.setProperty("--my", `${event.clientY - box.top}px`);
+  techGrid.classList.add("lit");
+  clearTimeout(gridFade);
+  gridFade = setTimeout(hideGrid, 1200);
+});
+
+techBody.addEventListener("pointerleave", hideGrid);
 
 const start = Math.max(indexOf(location.hash), 0);
 rail.scrollTo({ left: start * rail.clientWidth, behavior: "auto" });

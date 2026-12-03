@@ -624,6 +624,465 @@ a.contact-link:focus-visible {
   background: var(--hover-surface);
 }
 
+/* Technical */
+
+.tech-inner {
+  --inset: 20px;
+  max-width: calc(1200px + 2 * var(--pad));
+  margin: 0 auto;
+  padding: 0 var(--pad);
+}
+
+.legend,
+.snap-count {
+  font: 500 13px var(--font-label);
+}
+
+.tech-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: center;
+  min-height: 620px;
+  padding-top: 56px;
+  padding-bottom: 56px;
+}
+
+.tech-hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.mantra {
+  max-width: 600px;
+  font: 500 48px/1.1 var(--font-display);
+  letter-spacing: -2px;
+}
+
+.mantra-sub {
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+.fastfetch-area {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.arch-logo {
+  position: absolute;
+  margin: 0;
+  color: var(--accent);
+  font: 24px/1.2 var(--font-label);
+  opacity: 0.14;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* The shadow lets the logo show between lines but not behind letters. */
+
+.fastfetch {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font: 13px var(--font-label);
+  text-shadow: 0 0 10px #0c0f0dee, 0 0 4px #0c0f0dee;
+}
+
+.fastfetch dl {
+  display: contents;
+}
+
+.fastfetch dl div {
+  display: flex;
+  gap: 1ch;
+}
+
+.fastfetch dt,
+.ff-key {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.fastfetch > p,
+.fastfetch dl div {
+  width: fit-content;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+}
+
+.ff-muted {
+  color: var(--muted);
+}
+
+.ff-comment {
+  margin-top: 8px;
+}
+
+/* The grid sits behind everything below the hero; solid fills keep it off text. */
+
+.tech-body {
+  position: relative;
+  isolation: isolate;
+}
+
+.tech-grid {
+  --mx: -999px;
+  --my: -999px;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(to right, color-mix(in srgb, var(--accent) 22%, transparent) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(to bottom, color-mix(in srgb, var(--accent) 22%, transparent) 1px, transparent 1px) 0 0 / 44px 44px;
+  mask-image: radial-gradient(280px circle at var(--mx) var(--my), #000, transparent);
+  opacity: 0;
+  transition: opacity 400ms ease;
+  pointer-events: none;
+}
+
+.tech-grid.lit {
+  opacity: 1;
+}
+
+@media (hover: none), (prefers-reduced-motion: reduce) {
+  .tech-grid {
+    background:
+      linear-gradient(to right, var(--line) 1px, transparent 1px) 0 0 / 44px 44px,
+      linear-gradient(to bottom, var(--line) 1px, transparent 1px) 0 0 / 44px 44px;
+    mask-image: none;
+    opacity: 0.7;
+  }
+}
+
+.tech-section {
+  padding: 72px 0;
+  border-top: 1px solid var(--line);
+}
+
+.tech-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.tech-title {
+  display: inline-flex;
+  gap: 20px;
+  align-items: center;
+  margin-bottom: 28px;
+  padding: 4px var(--inset);
+  background: var(--surface);
+  font: 500 32px var(--font-display);
+  letter-spacing: -1px;
+}
+
+.tech-title a {
+  text-decoration: none;
+}
+
+.quiet-link {
+  text-decoration: none;
+}
+
+.foss-link:hover,
+.foss-link:focus-visible,
+.quiet-link:hover,
+.quiet-link:focus-visible {
+  color: #1793d1;
+}
+
+.legend {
+  margin-bottom: 28px;
+  padding: 4px var(--inset);
+  background: var(--surface);
+  color: #e2703a;
+}
+
+.tech-rows div,
+.foss li {
+  display: grid;
+  gap: 24px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 14px;
+}
+
+.tech-rows div {
+  grid-template-columns: 320px minmax(0, 1fr);
+  min-height: 52px;
+  padding: 14px var(--inset);
+}
+
+.tech-rows i {
+  margin: 0 14px;
+  color: var(--muted);
+  font-style: normal;
+}
+
+.tech-rows dt,
+.foss li > p:first-child {
+  color: var(--muted);
+  font: 500 14px var(--font-label);
+}
+
+.tech-rows dd {
+  line-height: 1.5;
+}
+
+.tech-rows small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font: 12px var(--font-label);
+}
+
+.lua {
+  color: #6e78b8;
+}
+
+.rust {
+  color: #a8674f;
+}
+
+.arch-a {
+  color: #1793d1;
+  font-size: 16px;
+}
+
+.foss {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.foss li {
+  grid-template-columns: 200px 260px minmax(0, 1fr);
+  min-height: 60px;
+  padding: 12px var(--inset);
+}
+
+.apps {
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.apps,
+.apps a {
+  font-weight: 500;
+}
+
+.apps a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.apps a::after {
+  content: "↗";
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.apps a.tty {
+  color: #e2703a;
+}
+
+.apps a:hover,
+.apps a:focus-visible {
+  color: var(--hover-text);
+  background: var(--hover-surface);
+}
+
+.apps a:hover::after,
+.apps a:focus-visible::after {
+  color: inherit;
+}
+
+.apps:not(:has(a)) {
+  color: var(--text);
+}
+
+.why {
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* One item per view; the track keeps sideways swipes from switching worlds. */
+
+.snap {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 32px var(--inset);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.snap-track {
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-behavior: smooth;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.snap-track::-webkit-scrollbar {
+  display: none;
+}
+
+.snap-track:focus-visible {
+  outline-offset: 4px;
+}
+
+.snap-track > li {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+}
+
+.thought {
+  font: 500 28px/1.25 var(--font-display);
+  letter-spacing: -1px;
+}
+
+.snap-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.snap-count {
+  color: var(--muted);
+}
+
+.snap-arrows {
+  display: flex;
+}
+
+.snap-arrows button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  color: var(--text);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.snap-arrows button + button {
+  border-left: 0;
+}
+
+.snap-arrows button:hover:not(:disabled),
+.snap-arrows button:focus-visible {
+  color: var(--hover-text);
+  background: var(--hover-surface);
+}
+
+.snap-arrows button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.snap-arrows svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.projects-lead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  margin-bottom: 40px;
+  padding: 0 var(--inset);
+  background: var(--surface);
+}
+
+.lead {
+  font: 500 48px/1.1 var(--font-display);
+  letter-spacing: -2px;
+}
+
+.project {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  text-align: center;
+}
+
+.project-image {
+  display: grid;
+  place-items: center;
+  width: min(640px, 100%);
+  aspect-ratio: 16 / 9;
+  margin-bottom: 12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+/* Every frame is 16:9; images keep their own ratio inside it, so nothing is cropped. */
+
+.project-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.project-wip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: center;
+  padding: 0 16px;
+  font: 13px var(--font-label);
+}
+
+.project-wip .ff-muted {
+  flex-basis: 100%;
+}
+
+.project-name {
+  font: 500 28px var(--font-display);
+  letter-spacing: -1px;
+}
+
+.project-brief {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.project-link,
+.project .contact-link {
+  color: var(--muted);
+  font: 500 14px var(--font-label);
+}
+
+.project .contact-link {
+  color: var(--accent);
+}
+
+.candy {
+  color: var(--accent);
+}
+
 /* Pages still to be built from the design */
 
 .draft-hero {
@@ -810,6 +1269,115 @@ a.contact-link:focus-visible {
 
   .contact-links {
     align-items: flex-start;
+  }
+
+  .tech-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    min-height: 0;
+    padding-top: 56px;
+    padding-bottom: 48px;
+  }
+
+  .tech-hero-copy {
+    gap: 20px;
+  }
+
+  .mantra {
+    font-size: 32px;
+    letter-spacing: -1px;
+  }
+
+  .mantra-sub {
+    font-size: 15px;
+  }
+
+  .fastfetch-area {
+    min-height: 340px;
+  }
+
+  .arch-logo {
+    font-size: 14px;
+  }
+
+  .fastfetch {
+    gap: 5px;
+    font-size: 12px;
+  }
+
+  .tech-section {
+    padding: 44px 0;
+  }
+
+  .tech-inner {
+    --inset: 12px;
+  }
+
+  .snap {
+    padding: 24px var(--inset);
+  }
+
+  .tech-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  .tech-title {
+    gap: 14px;
+    margin-bottom: 20px;
+    font-size: 26px;
+  }
+
+  .legend {
+    margin-bottom: 20px;
+    font-size: 12px;
+  }
+
+  .tech-rows div,
+  .foss li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    min-height: 0;
+  }
+
+  .tech-rows dt,
+  .foss li > p:first-child {
+    font-size: 13px;
+  }
+
+  .snap {
+    gap: 20px;
+  }
+
+  .thought,
+  .project-name {
+    font-size: 22px;
+    letter-spacing: -0.5px;
+  }
+
+  .project-brief {
+    font-size: 14px;
+  }
+
+  .project-wip {
+    font-size: 12px;
+  }
+
+  .projects-lead {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+    margin-bottom: 28px;
+  }
+
+  .lead {
+    font-size: 28px;
+    letter-spacing: -1px;
+  }
+
+  .projects-lead .contact-link {
+    font-size: 15px;
   }
 }
 
