@@ -1271,16 +1271,23 @@ a.contact-link:focus-visible {
     align-items: flex-start;
   }
 
+  /* Like Professional on phones: copy with a small solid logo beside it, then a short fastfetch. */
+
   .tech-hero {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 32px;
+    grid-template-areas:
+      "copy logo"
+      "fetch fetch";
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 32px 16px;
+    align-items: start;
     min-height: 0;
     padding-top: 56px;
     padding-bottom: 48px;
   }
 
   .tech-hero-copy {
-    gap: 20px;
+    grid-area: copy;
+    gap: 18px;
   }
 
   .mantra {
@@ -1293,16 +1300,26 @@ a.contact-link:focus-visible {
   }
 
   .fastfetch-area {
-    min-height: 340px;
+    display: contents;
   }
 
   .arch-logo {
-    font-size: 14px;
+    position: static;
+    grid-area: logo;
+    margin-top: 6px;
+    font-size: 4px;
+    opacity: 1;
   }
 
   .fastfetch {
+    grid-area: fetch;
     gap: 5px;
     font-size: 12px;
+    text-shadow: none;
+  }
+
+  .ff-more {
+    display: none !important;
   }
 
   .tech-section {
