@@ -718,6 +718,10 @@ a.contact-link:focus-visible {
   color: var(--muted);
 }
 
+.arch-mark {
+  display: none;
+}
+
 .ff-comment {
   margin-top: 8px;
 }
@@ -1271,55 +1275,60 @@ a.contact-link:focus-visible {
     align-items: flex-start;
   }
 
-  /* Like Professional on phones: copy with a small solid logo beside it, then a short fastfetch. */
+  /* On phones: copy on top, then a short fastfetch with a small solid logo beside it. */
 
   .tech-hero {
     grid-template-areas:
-      "copy logo"
-      "fetch fetch";
+      "mantra mantra"
+      "sub sub"
+      "fetch logo";
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 32px 16px;
+    gap: 18px 16px;
     align-items: start;
     min-height: 0;
     padding-top: 56px;
     padding-bottom: 48px;
   }
 
-  .tech-hero-copy {
-    grid-area: copy;
-    gap: 18px;
+  .tech-hero-copy,
+  .fastfetch-area {
+    display: contents;
   }
 
   .mantra {
+    grid-area: mantra;
     font-size: 32px;
     letter-spacing: -1px;
   }
 
   .mantra-sub {
+    grid-area: sub;
     font-size: 15px;
   }
 
-  .fastfetch-area {
-    display: contents;
+  .arch-logo {
+    display: none;
   }
 
-  .arch-logo {
-    position: static;
+  .arch-mark {
+    display: block;
     grid-area: logo;
-    margin-top: 6px;
-    font-size: 4px;
-    opacity: 1;
+    align-self: center;
+    width: 84px;
+    margin-top: 14px;
+    fill: var(--accent);
   }
 
   .fastfetch {
     grid-area: fetch;
     gap: 5px;
+    margin-top: 14px;
     font-size: 12px;
     text-shadow: none;
   }
 
-  .ff-more {
-    display: none !important;
+  .fastfetch .ff-more {
+    display: none;
   }
 
   .tech-section {
