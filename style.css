@@ -557,25 +557,33 @@ h3 {
 /* Contact */
 
 .contact-section.pulse {
-  animation: contact-pulse 1000ms ease-out;
+  animation: contact-pulse 1000ms ease-out, contact-pulse-outline 1000ms ease-out;
 }
 
 .contact-section.pulse .section-title {
   animation: contact-pulse-line 1000ms ease-out;
 }
 
-/* The spread sits on top of the surrounding hairlines. */
-
 @keyframes contact-pulse {
   30% {
     background-color: color-mix(in srgb, var(--accent) 26%, transparent);
-    box-shadow: 0 0 0 1px #fff;
+  }
+}
+
+/* Outlines take the page colour quickly and hold it while the blue fades, so they
+   never look grey on it. The spread sits on top of the surrounding hairlines. */
+
+@keyframes contact-pulse-outline {
+  10%,
+  85% {
+    box-shadow: 0 0 0 1px var(--surface);
   }
 }
 
 @keyframes contact-pulse-line {
-  30% {
-    border-bottom-color: #fff;
+  10%,
+  85% {
+    border-bottom-color: var(--surface);
   }
 }
 
