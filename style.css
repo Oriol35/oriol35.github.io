@@ -608,6 +608,7 @@ h3 {
 .contact-link {
   color: var(--accent);
   font-size: 16px;
+  white-space: nowrap;
 }
 
 .contact-link kbd {
@@ -1025,7 +1026,7 @@ a.contact-link:focus-visible {
 }
 
 .lead {
-  font: 500 48px/1.1 var(--font-display);
+  font: 100 48px/1.1 var(--font-display);
   letter-spacing: -2px;
 }
 
