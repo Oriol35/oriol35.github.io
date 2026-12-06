@@ -1,3 +1,33 @@
+/* Self-hosted fonts, trimmed to Latin-1 plus common punctuation. To add
+   characters, re-run the subset with more --unicodes (see assets/fonts/README). */
+@font-face {
+  font-family: "Portfolio Sans";
+  font-weight: 400 500;
+  font-display: swap;
+  src: url("assets/fonts/portfolio-sans.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Portfolio Serif";
+  font-weight: 400;
+  font-display: swap;
+  src: url("assets/fonts/portfolio-serif.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-weight: 400 500;
+  font-display: swap;
+  src: url("assets/fonts/jetbrains-mono.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Unbounded";
+  font-weight: 300;
+  font-display: swap;
+  src: url("assets/fonts/unbounded.woff2") format("woff2");
+}
+
 [data-world="professional"] {
   --surface: #f3f2ee;
   --text: #16181d;
@@ -10,8 +40,8 @@
   --hover-surface: #e3e2db;
   --hover-text: #16181d;
   --hover-time: 120ms;
-  --font-display: "IBM Plex Serif", serif;
-  --font-body: "IBM Plex Sans", sans-serif;
+  --font-display: "Portfolio Serif", serif;
+  --font-body: "Portfolio Sans", sans-serif;
 }
 
 [data-world="artistic"] {
@@ -28,7 +58,7 @@
   --hover-text: #5c2328;
   --hover-time: 240ms;
   --font-display: "Unbounded", sans-serif;
-  --font-body: "IBM Plex Sans", sans-serif;
+  --font-body: "Portfolio Sans", sans-serif;
 }
 
 [data-world="technical"] {
