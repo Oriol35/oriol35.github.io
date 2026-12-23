@@ -7,6 +7,7 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const contactSection = document.querySelector(".contact-section");
 const pulseCooldown = 3000;
 const slideDuration = 300;
+const cardDuration = 280;
 
 let current = -1;
 let moving = false;
@@ -96,6 +97,14 @@ document.querySelectorAll(".brand, .tab").forEach((link) => {
   });
 });
 
+document.querySelectorAll(".mobile-brand").forEach((link) => {
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+    goTo(0);
+    worlds[0].scrollTo({ top: 0 });
+  });
+});
+
 document.querySelector(".brand").addEventListener("click", () => {
   worlds[0].scrollTo({ top: 0 });
 });
@@ -176,11 +185,43 @@ document.querySelectorAll(".snap").forEach((snap) => {
     next.disabled = index >= total - 1;
   }
 
+  let frame;
+
+  function stop() {
+    cancelAnimationFrame(frame);
+    track.classList.remove("sliding");
+  }
+
+  function slide(dir) {
+    const width = track.clientWidth;
+    const from = track.scrollLeft;
+    const index = Math.max(0, Math.min(Math.round(from / width) + dir, total - 1));
+    const left = index * width;
+    stop();
+
+    if (reducedMotion.matches) {
+      track.scrollLeft = left;
+      return;
+    }
+
+    track.classList.add("sliding");
+    let start;
+
+    function step(now) {
+      start ??= now;
+      const progress = Math.min((now - start) / cardDuration, 1);
+      track.scrollLeft = from + (left - from) * (1 - (1 - progress) ** 3);
+      if (progress < 1) frame = requestAnimationFrame(step);
+      else stop();
+    }
+
+    frame = requestAnimationFrame(step);
+  }
+
   [prev, next].forEach((button) => {
-    button.addEventListener("click", () => {
-      track.scrollBy({ left: Number(button.dataset.dir) * track.clientWidth });
-    });
+    button.addEventListener("click", () => slide(Number(button.dataset.dir)));
   });
+  track.addEventListener("touchstart", stop, { passive: true });
   track.addEventListener("scroll", update, { passive: true });
   update();
 });
