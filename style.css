@@ -687,6 +687,8 @@ a.contact-link:focus-visible {
   min-height: 620px;
   padding-top: 56px;
   padding-bottom: 56px;
+  /* The Arch logo is wider than its column on narrow windows. */
+  overflow-x: clip;
 }
 
 .tech-hero-copy {
