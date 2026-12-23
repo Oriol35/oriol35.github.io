@@ -1204,6 +1204,10 @@ a.contact-link:focus-visible {
   }
 
   .mobile-brand {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--surface);
     display: flex;
     align-items: center;
     height: 52px;
