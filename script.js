@@ -115,7 +115,7 @@ arrows.forEach((arrow) => {
 
 document.addEventListener("keydown", (event) => {
   if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
-  if (event.target.closest?.(".snap-track, .pixel-nav")) return;
+  if (event.target.closest?.(".snap-track, .pixel-nav, .prints-stage")) return;
   if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
     event.preventDefault();
     goTo(current + (event.key === "ArrowLeft" ? -1 : 1));
@@ -741,4 +741,254 @@ document.querySelectorAll(".dither").forEach((layer) => {
   }
 
   new ResizeObserver(cut).observe(list.parentElement);
+})();
+
+// Artistic: 3D prints. Each model shows as a still poster until the visitor
+// points at, focuses or presses the viewer; only then is its mesh downloaded and
+// drawn with WebGL. It redraws only while being turned: nothing spins by itself.
+(() => {
+  const section = document.querySelector(".prints");
+  if (!section) return;
+  const stage = section.querySelector(".prints-stage");
+  const posterSource = stage.querySelector(".prints-poster source");
+  const posterImage = stage.querySelector(".prints-poster img");
+  // The version tag on the still images in index.html; raise it there when the
+  // stills are re-rendered, so no browser keeps showing an old copy.
+  const version = new URL(posterImage.src).searchParams.get("v") || "1";
+  const cells = [...stage.querySelectorAll(".prints-ring span")];
+  const tiles = [...section.querySelectorAll(".prints-tile")];
+  const count = section.querySelector(".prints-count");
+  const name = section.querySelector(".prints-name");
+  const date = section.querySelector(".prints-date");
+  const polygons = section.querySelector(".prints-polygons");
+  const note = section.querySelector(".prints-note");
+  // Up to 1110px the viewer is the small one (118 cells), as in index.html.
+  const phone = matchMedia("(max-width: 1110px)");
+  const ground = getComputedStyle(section).getPropertyValue("--panel").trim();
+
+  // The renderer lives in its own file, fetched with the first model, so the
+  // page itself carries none of the WebGL code until someone wants it.
+  let library = null;
+  const loadLibrary = () =>
+    (library ??= new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "assets/prints/render.js";
+      script.onload = () => resolve(window.printsRender);
+      script.onerror = () => {
+        library = null;
+        script.remove();
+        reject(new Error("render.js"));
+      };
+      document.head.append(script);
+    }));
+
+  const world = section.closest(".world");
+  const meshes = new Map(); // model -> "loading" | "ready"
+  let canvas = null;
+  let view = null;
+  let noWebGL = false;
+  let session = 0; // bumped on every reset, so a late download is dropped
+  let current = 0;
+  let yaw = 0;
+  let pitch = 0;
+  let frame = 0;
+
+  const model = () => tiles[current].dataset.model;
+  const ramp = () => tiles[current].dataset.ramp.split(",");
+  const size = () => (phone.matches ? 118 : 186);
+
+  function draw() {
+    if (frame || !view) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      view.draw(model(), ramp(), yaw, pitch);
+    });
+  }
+
+  function setState() {
+    const state = meshes.get(model());
+    stage.dataset.state = state === "ready" ? "ready" : state === "loading" ? "loading" : "idle";
+    if (canvas) canvas.hidden = state !== "ready";
+    const title = tiles[current].dataset.title;
+    stage.setAttribute("aria-label", state === "ready" ? `${title}, 3D model. Drag or use the arrow keys to turn it, Home to reset.` : state === "loading" ? `${title}, 3D model, loading.` : `${title}, 3D model. Press to load it, then drag or use the arrow keys to turn it.`);
+    stage.setAttribute("aria-busy", String(state === "loading"));
+    if (state === "ready") draw();
+  }
+
+  function ring(progress) {
+    const order = [0, 1, 2, 5, 8, 7, 6, 3];
+    const done = Math.floor(progress * 8);
+    order.forEach((cell, k) => {
+      cells[cell].dataset.s = k < done ? "done" : k === done ? "next" : "wait";
+    });
+  }
+
+  function show(next) {
+    current = next;
+    const tile = tiles[current];
+    tiles.forEach((t, k) => t.setAttribute("aria-pressed", String(k === current)));
+    [yaw, pitch] = tile.dataset.view.split(" ").map(Number);
+    const key = tile.dataset.model;
+    posterSource.srcset = `assets/prints/${key}-118.png?v=${version}`;
+    posterImage.src = `assets/prints/${key}-186.png?v=${version}`;
+    const colours = tile.dataset.ramp.split(",");
+    ["--c1", "--c2", "--c3"].forEach((v, k) => stage.style.setProperty(v, colours[k + 1]));
+    count.textContent = `${String(current + 1).padStart(2, "0")} / ${String(tiles.length).padStart(2, "0")}`;
+    name.textContent = tile.dataset.title;
+    date.textContent = tile.dataset.date;
+    polygons.textContent = `· ${Number(tile.dataset.polygons).toLocaleString("en")} polygons`;
+    note.textContent = tile.dataset.note;
+    note.scrollTop = 0;
+    setState();
+  }
+
+  async function load() {
+    const key = model();
+    if (noWebGL || meshes.has(key)) return;
+    const ticket = session;
+    meshes.set(key, "loading");
+    ring(0);
+    setState();
+    let lib;
+    try {
+      lib = await loadLibrary();
+    } catch {
+      meshes.delete(key);
+      setState();
+      return;
+    }
+    if (ticket !== session) return;
+    if (!view) {
+      canvas = document.createElement("canvas");
+      canvas.className = "prints-canvas";
+      canvas.width = canvas.height = size();
+      canvas.hidden = true;
+      canvas.setAttribute("aria-hidden", "true");
+      view = lib.renderer(canvas, ground);
+      if (!view) {
+        // No WebGL2: keep the poster, and stop offering to turn it.
+        noWebGL = true;
+        canvas = null;
+        meshes.delete(key);
+        stage.querySelector(".prints-orbit").remove();
+        setState();
+        return;
+      }
+      stage.prepend(canvas);
+    }
+    try {
+      const response = await fetch(`assets/prints/${key}.bin`);
+      if (!response.ok) throw new Error(response.status);
+      const total = Number(response.headers.get("content-length")) || 0;
+      const reader = response.body.getReader();
+      const parts = [];
+      let received = 0;
+      let step = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (ticket !== session) return reader.cancel();
+        if (done) break;
+        parts.push(value);
+        received += value.length;
+        // Without a known size, the ring just walks round.
+        ring(total ? received / total : (step++ % 8) / 8);
+      }
+      const bytes = new Uint8Array(received);
+      let offset = 0;
+      for (const part of parts) {
+        bytes.set(part, offset);
+        offset += part.length;
+      }
+      view.add(key, lib.unpack(bytes.buffer));
+      meshes.set(key, "ready");
+    } catch {
+      if (ticket !== session) return;
+      meshes.delete(key);
+    }
+    setState();
+  }
+
+  // Once the viewer is off screen (scrolled away, another world, or a hidden
+  // tab), drop the canvas, the meshes and the WebGL context, and show the still
+  // image again at the starting view. Coming back loads the model again, which
+  // the browser usually serves from its cache.
+  function reset() {
+    if (!view && !meshes.size) return;
+    session++;
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    view?.release();
+    canvas?.remove();
+    view = null;
+    canvas = null;
+    meshes.clear();
+    release();
+    [yaw, pitch] = tiles[current].dataset.view.split(" ").map(Number);
+    setState();
+  }
+
+  // Off-screen worlds can still count as intersecting, so check the real box
+  // and the active world as well.
+  function checkSeen() {
+    const box = stage.getBoundingClientRect();
+    const seen = !document.hidden && root.dataset.world === world.dataset.world && box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth;
+    if (!seen) reset();
+  }
+  new IntersectionObserver(checkSeen).observe(stage);
+  // Only does work while a model is loaded or loading.
+  const checkIfLive = () => (view || meshes.size) && checkSeen();
+  world.addEventListener("scroll", checkIfLive, { passive: true });
+  rail.addEventListener("scroll", checkIfLive, { passive: true });
+  new MutationObserver(checkSeen).observe(root, { attributes: true, attributeFilter: ["data-world"] });
+  document.addEventListener("visibilitychange", checkSeen);
+
+  let drag = null;
+  stage.addEventListener("pointerenter", load);
+  stage.addEventListener("focus", load);
+  stage.addEventListener("pointerdown", (event) => {
+    load();
+    if (meshes.get(model()) !== "ready") return;
+    drag = [event.clientX, event.clientY];
+    stage.setPointerCapture(event.pointerId);
+    stage.dataset.grab = "";
+  });
+  stage.addEventListener("pointermove", (event) => {
+    if (!drag) return;
+    yaw += (event.clientX - drag[0]) * 0.01;
+    pitch = Math.max(-1.3, Math.min(1.3, pitch + (event.clientY - drag[1]) * 0.01));
+    drag = [event.clientX, event.clientY];
+    draw();
+  });
+  const release = () => {
+    drag = null;
+    delete stage.dataset.grab;
+  };
+  stage.addEventListener("pointerup", release);
+  stage.addEventListener("pointercancel", release);
+  stage.addEventListener("keydown", (event) => {
+    load();
+    if (meshes.get(model()) !== "ready") return;
+    const turns = { ArrowLeft: [-0.26, 0], ArrowRight: [0.26, 0], ArrowUp: [0, -0.26], ArrowDown: [0, 0.26] };
+    if (turns[event.key]) {
+      event.preventDefault();
+      yaw += turns[event.key][0];
+      pitch = Math.max(-1.3, Math.min(1.3, pitch + turns[event.key][1]));
+      draw();
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      [yaw, pitch] = tiles[current].dataset.view.split(" ").map(Number);
+      draw();
+    }
+  });
+
+  tiles.forEach((tile, k) => tile.addEventListener("click", () => k !== current && show(k)));
+
+  // The small and large viewers draw at different sizes, each matching its poster.
+  phone.addEventListener("change", () => {
+    if (!canvas) return;
+    canvas.width = canvas.height = size();
+    draw();
+  });
+
+  show(0);
 })();

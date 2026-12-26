@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>3D print posters</title>
+<style>
+  body { margin: 0; padding: 32px; background: #fdf0e8; color: #341424; font: 14px/1.5 monospace; }
+  h1 { margin: 0 0 8px; font-size: 20px; }
+  p { max-width: 70ch; margin: 0 0 24px; }
+  section { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; margin-bottom: 32px; }
+  figure { margin: 0; }
+  img { display: block; border: 1px solid #f4ccd0; image-rendering: pixelated; }
+  figcaption a { color: #b8426c; }
+</style>
+</head>
+<body>
+<h1>3D print posters</h1>
+<p>Renders the still images for every tile in the 3D prints section, using the
+same renderer as the site and each tile's data-model, data-view and data-ramp.
+Serve the site locally (python3 -m http.server), open /tools/print-posters.html,
+and save each image into assets/prints/ under the name shown.</p>
+<div id="out"></div>
+<script src="../assets/prints/render.js"></script>
+<script>
+(async () => {
+  const out = document.getElementById("out");
+  const page = new DOMParser().parseFromString(await (await fetch("../index.html")).text(), "text/html");
+  const ground = "#FEF6F0";
+  for (const tile of page.querySelectorAll(".prints-tile")) {
+    const key = tile.dataset.model;
+    const ramp = tile.dataset.ramp.split(",");
+    const [yaw, pitch] = tile.dataset.view.split(" ").map(Number);
+    const data = printsRender.unpack(await (await fetch(`../assets/prints/${key}.bin`)).arrayBuffer());
+    const row = document.createElement("section");
+    out.append(row);
+    for (const size of [186, 118, 61, 27]) {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = size;
+      const view = printsRender.renderer(canvas, ground);
+      view.add(key, data);
+      view.draw(key, ramp, yaw, pitch);
+      const url = canvas.toDataURL("image/png");
+      view.release();
+      const name = `${key}-${size}.png`;
+      row.insertAdjacentHTML("beforeend", `<figure><img src="${url}" width="${size * 2}" height="${size * 2}" alt="${name}"><figcaption><a href="${url}" download="${name}">${name}</a></figcaption></figure>`);
+    }
+  }
+})();
+</script>
+</body>
+</html>

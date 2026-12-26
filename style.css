@@ -1243,7 +1243,8 @@ a.contact-link:focus-visible {
 /* Artistic: Pixel art viewer with a line of squares, on a faint dithered ground. */
 
 .pixel,
-.games {
+.games,
+.prints {
   position: relative;
   padding: 96px var(--pad) 88px;
 }
@@ -1261,7 +1262,8 @@ a.contact-link:focus-visible {
 }
 
 .pixel-inner,
-.games-inner {
+.games-inner,
+.prints-inner {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -1271,7 +1273,8 @@ a.contact-link:focus-visible {
 }
 
 .pixel-head,
-.games-head {
+.games-head,
+.prints-head {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1283,7 +1286,8 @@ a.contact-link:focus-visible {
 }
 
 .pixel-title,
-.games-title {
+.games-title,
+.prints-title {
   margin: 0;
   font: 300 56px/1.05 var(--font-display);
   letter-spacing: -1px;
@@ -1291,7 +1295,9 @@ a.contact-link:focus-visible {
 
 .pixel-lead,
 .pixel-note,
-.games-lead {
+.games-lead,
+.prints-lead,
+.prints-note {
   max-width: 520px;
   margin: 0;
   color: var(--muted);
@@ -1731,6 +1737,360 @@ a.contact-link:focus-visible {
   }
 }
 
+/* Artistic: 3D prints. A dithered WebGL viewer that shows a still poster until
+   the model is pointed at, and a grid of coloured thumbnails to pick from.
+   Sizes are whole multiples of the 3px render cell so every pixel stays square:
+   the viewer is 186 cells (118 up to 1110px wide), the tiles 61 cells (27). */
+.prints-main {
+  display: flex;
+  gap: 56px;
+}
+
+.prints-stage {
+  position: relative;
+  flex-shrink: 0;
+  width: 560px;
+  height: 560px;
+  overflow: hidden;
+  background: var(--panel);
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+/* The viewer's frame is drawn above the picture: at a zoom other than 100%
+   the picture's edge and a real border round to device pixels on their own,
+   and the picture then hides the border on some sides. The tiles have no
+   frame; only the picked one gets an outline. */
+.prints-stage::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border: 1px solid var(--line);
+  pointer-events: none;
+}
+
+.prints-stage[data-state="loading"] {
+  cursor: progress;
+}
+
+.prints-stage[data-state="ready"] {
+  cursor: grab;
+  touch-action: none;
+}
+
+.prints-stage[data-grab] {
+  cursor: grabbing;
+}
+
+.prints-stage:focus-visible {
+  outline: 2px solid var(--c1);
+  outline-offset: 4px;
+}
+
+.prints-tile picture,
+.prints-poster {
+  display: contents;
+}
+
+.prints-poster img,
+.prints-canvas {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: block;
+  width: 558px;
+  height: 558px;
+  transform: translate(-50%, -50%);
+  image-rendering: pixelated;
+}
+
+.prints-stage[data-state="ready"] .prints-poster,
+.prints-canvas[hidden] {
+  display: none;
+}
+
+.prints-orbit,
+.prints-ring {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+}
+
+.prints-orbit {
+  color: var(--muted);
+}
+
+.prints-stage:not([data-state="idle"]) .prints-orbit,
+.prints-stage:not([data-state="loading"]) .prints-ring {
+  display: none;
+}
+
+/* Loading: a ring of eight squares that fills clockwise as the model arrives. */
+.prints-ring {
+  display: grid;
+  grid-template-columns: repeat(3, 6px);
+  gap: 2px;
+}
+
+.prints-ring span {
+  width: 6px;
+  height: 6px;
+  background: var(--c3);
+}
+
+.prints-ring span:nth-child(5) {
+  background: none;
+}
+
+.prints-ring span[data-s="done"] {
+  background: var(--c1);
+}
+
+.prints-ring span[data-s="next"] {
+  background: var(--c2);
+}
+
+.prints-side {
+  --panel-off: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  min-width: 0;
+}
+
+
+.prints-info {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.prints-info p {
+  margin: 0;
+}
+
+.prints-count,
+.prints-meta {
+  font: 13px var(--font-label);
+}
+
+.prints-count,
+.prints-polygons {
+  color: var(--muted);
+}
+
+.prints-name {
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+/* The note uses the whole width of its column, and long words (names, code)
+   break instead of running out of it. */
+.prints-note {
+  max-width: none;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+
+.prints-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, 185px);
+  gap: 12px;
+  align-self: flex-start;
+}
+
+.prints-tile {
+  display: block;
+  width: 185px;
+  height: 185px;
+  padding: 1px;
+  border: 0;
+  border-radius: 0;
+  background: var(--panel);
+  cursor: pointer;
+}
+
+.prints-tile[aria-pressed="true"],
+.prints-tile:focus-visible {
+  outline: 2px solid var(--hue);
+  outline-offset: 3px;
+}
+
+.prints-tile img {
+  display: block;
+  width: 183px;
+  height: 183px;
+  image-rendering: pixelated;
+}
+
+/* From 940px, like pixel art: the details and tiles take the rest of the
+   content width, on a rectangle as tall as the viewer that breaks into the
+   pattern inside its padding (24-48px, as in pixel art). */
+@media (min-width: 940px) {
+  .prints {
+    --panel-fill: #fffaf6;
+  }
+
+  /* Size containment keeps a long note from making the column taller than
+     the viewer: the note scrolls instead. */
+  .prints-side {
+    --panel-off: 0;
+    flex: 1 1 0;
+    contain: size;
+    justify-content: flex-start;
+    gap: 24px;
+    /* The same padding as the pixel art rectangle. */
+    padding: clamp(24px, 5vw - 16px, 48px);
+  }
+
+  .prints-info,
+  .prints-tiles {
+    --flat-off: 1;
+  }
+
+  .prints-info {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  .prints-info .prints-note {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+}
+
+/* Wide screens: tiles at twice their 61px images, so their pixels stay square
+   and the 2x2 grid fits under the details. */
+@media (min-width: 1111px) {
+  .prints-tiles {
+    grid-template-columns: repeat(2, 124px);
+    gap: 8px;
+  }
+
+  .prints-tile {
+    width: 124px;
+    height: 124px;
+  }
+
+  .prints-tile img {
+    width: 122px;
+    height: 122px;
+  }
+}
+
+/* Medium screens: the small viewer (118 cells, the phone stills) and one row of
+   small tiles. From 940px they sit side by side (above), the details over the
+   tiles, so the whole section fits on one screen; below that they stack, centred. */
+@media (max-width: 1110px) and (min-width: 761px) {
+  .prints-stage {
+    width: 356px;
+    height: 356px;
+  }
+
+  .prints-poster img,
+  .prints-canvas {
+    width: 354px;
+    height: 354px;
+  }
+
+  .prints-tiles {
+    grid-template-columns: repeat(4, 83px);
+    gap: 8px;
+  }
+
+  .prints-tile {
+    width: 83px;
+    height: 83px;
+  }
+
+  .prints-tile img {
+    width: 81px;
+    height: 81px;
+  }
+}
+
+@media (max-width: 1110px) and (min-width: 940px) {
+  .prints-main {
+    gap: 40px;
+  }
+}
+
+@media (max-width: 939px) and (min-width: 761px) {
+  .prints-main {
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .prints-side {
+    align-self: stretch;
+    flex-direction: column-reverse;
+    justify-content: flex-start;
+    gap: 24px;
+  }
+
+  .prints-tiles {
+    margin-inline: auto;
+  }
+}
+
+/* Phone: viewer, one row of tiles, then the details. */
+@media (max-width: 760px) {
+  .prints-main {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .prints-stage {
+    width: min(356px, 100%);
+    height: auto;
+    margin-inline: auto;
+    aspect-ratio: 1;
+  }
+
+  .prints-poster img,
+  .prints-canvas {
+    width: min(354px, calc(100% - 2px));
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .prints-side {
+    flex-direction: column-reverse;
+    gap: 24px;
+  }
+
+  .prints-tiles {
+    grid-template-columns: repeat(4, minmax(0, 83px));
+    gap: 8px;
+    width: min(356px, 100%);
+    margin-inline: auto;
+  }
+
+  .prints-tile {
+    width: auto;
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .prints-tile img {
+    width: 100%;
+    height: auto;
+  }
+
+  .prints-name {
+    font-size: 22px;
+  }
+}
+
 @media (max-width: 760px) {
   :root {
     --pad: 16px;
@@ -1768,13 +2128,30 @@ a.contact-link:focus-visible {
 
   .pixel,
   .games,
+  .prints {
+    padding: 56px var(--pad) 48px;
+  }
+
   .pixel-inner,
   .games-inner,
+  .prints-inner {
+    gap: 28px;
+  }
+
   .pixel-title,
   .games-title,
+  .prints-title {
+    font-size: 36px;
+  }
+
   /* Keep the heading patch inside the 16px page margin. */
   .pixel-head,
   .games-head,
+  .prints-head {
+    margin: -12px;
+    padding: 12px;
+  }
+
   .games-inner {
     gap: 44px;
   }
