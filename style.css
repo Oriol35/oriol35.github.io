@@ -139,7 +139,9 @@ a {
 .switcher {
   z-index: 1;
   display: grid;
-  grid-template-columns: 220px 1fr 220px;
+  /* The sides give up width before the tabs do, so the bar never gets wider
+     than the screen; on wide screens they stay 220px and the tabs centred. */
+  grid-template-columns: minmax(max-content, 220px) 1fr minmax(max-content, 220px);
   height: var(--switcher-height);
   border-bottom: 1px solid var(--line);
   background: var(--surface);
