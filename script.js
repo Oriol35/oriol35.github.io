@@ -540,25 +540,37 @@ techBody.addEventListener("pointerleave", hideGrid);
 // .dither layer.
 document.querySelectorAll(".dither").forEach((layer) => {
   const section = layer.parentElement;
-  // A faint dithered value noise behind the section. It is drawn only once the
-  // section is first on screen, and again only when its width changes. It fades
-  // out around anything marked data-flat so text sits on a clean ground. The
-  // result is kept as a small PNG so no canvas stays in memory.
-  const ground = section.querySelector(".dither");
+  // A faint dithered value noise behind the section. It is drawn once the
+  // section is on screen, and again when its size changes, at most once a
+  // frame and only while it is on screen. It fades out around anything marked
+  // data-flat so text sits on a clean ground. It is drawn at one pixel per 3px
+  // cell straight into a small canvas (about 0.3MB): no image to encode, so a
+  // redraw takes a few milliseconds and keeps up with a resize.
   const world = section.closest(".world");
   const bayer = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
   const cell = 3;
-  let groundUrl;
+  let canvas = null;
+  let context = null;
 
   function drawDither() {
     const box = section.getBoundingClientRect();
     if (!box.width) return;
     const w = Math.ceil(box.width / cell);
     const h = Math.ceil(box.height / cell);
-    const canvas = document.createElement("canvas");
-    canvas.width = w;
-    canvas.height = h;
-    const context = canvas.getContext("2d");
+    if (!canvas) {
+      canvas = document.createElement("canvas");
+      layer.append(canvas);
+    }
+    // Shown at its own pixel size: until the next redraw an old drawing stays
+    // crisp instead of being stretched to the new size.
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+      canvas.style.width = `${w * cell}px`;
+      canvas.style.height = `${h * cell}px`;
+      context = null;
+    }
+    context ??= canvas.getContext("2d");
     const image = context.createImageData(w, h);
     const out = new Uint32Array(image.data.buffer);
     const n = parseInt(getComputedStyle(section).getPropertyValue("--tint").trim().slice(1), 16);
@@ -656,44 +668,46 @@ document.querySelectorAll(".dither").forEach((layer) => {
       }
     }
     context.putImageData(image, 0, 0);
-    canvas.toBlob((blob) => {
-      if (groundUrl) URL.revokeObjectURL(groundUrl);
-      groundUrl = URL.createObjectURL(blob);
-      ground.style.backgroundImage = `url(${groundUrl})`;
-    });
-  }
-
-  let drawnSize = "";
-  let seen = false;
-  function refreshGround() {
-    // Height counts too: a panel can move when the section only gets taller
-    // or shorter (the pixel art viewer follows the screen's height).
-    const size = `${section.clientWidth}x${section.clientHeight}`;
-    if (!seen || size === drawnSize) return;
-    drawnSize = size;
-    drawDither();
   }
 
   // Off-screen worlds can still count as intersecting, so check the real box
   // and the active world as well.
-  function checkSeen() {
-    if (seen || root.dataset.world !== world.dataset.world) return;
+  function onScreen() {
+    if (root.dataset.world !== world.dataset.world) return false;
     const box = section.getBoundingClientRect();
-    if (box.bottom <= 0 || box.top >= innerHeight || box.right <= 0 || box.left >= innerWidth) return;
-    seen = true;
-    refreshGround();
+    return box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth;
   }
-  new IntersectionObserver(checkSeen).observe(section);
-  rail.addEventListener("scroll", checkSeen, { passive: true });
-  world.addEventListener("scroll", checkSeen, { passive: true });
 
-  new ResizeObserver(refreshGround).observe(section);
+  // Height counts too: a panel can move when the section only gets taller or
+  // shorter (the pixel art viewer follows the screen's height). A section that
+  // changes off screen is redrawn when it comes back into view.
+  let drawnSize = "";
+  function refreshGround() {
+    const size = `${section.clientWidth}x${section.clientHeight}`;
+    if (size === drawnSize || !onScreen()) return;
+    drawnSize = size;
+    drawDither();
+  }
+
+  let queued = false;
+  function schedule() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      refreshGround();
+    });
+  }
+  new IntersectionObserver(schedule).observe(section);
+  rail.addEventListener("scroll", schedule, { passive: true });
+  world.addEventListener("scroll", schedule, { passive: true });
+  new ResizeObserver(schedule).observe(section);
   // An inside panel is lined up with something (the pixel art rectangle with
   // the picture), and it can move without the section changing size, so a
   // change to one redraws the ground.
-  const hard = new ResizeObserver(() => {
+  const lined = new ResizeObserver(() => {
     drawnSize = "";
-    refreshGround();
+    schedule();
   });
-  section.querySelectorAll("[data-panel-inside]").forEach((el) => hard.observe(el));
+  section.querySelectorAll("[data-panel-inside]").forEach((el) => lined.observe(el));
 });

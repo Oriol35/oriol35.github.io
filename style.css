@@ -1250,7 +1250,12 @@ a.contact-link:focus-visible {
 .dither {
   position: absolute;
   inset: 0;
-  background: no-repeat 0 0 / 100% 100%;
+  overflow: hidden;
+}
+
+/* One pixel per 3px cell, sized by the script. */
+.dither canvas {
+  display: block;
   image-rendering: pixelated;
 }
 
@@ -1333,6 +1338,8 @@ a.contact-link:focus-visible {
   flex: 0 0 100%;
   place-items: center;
   scroll-snap-align: center;
+  /* A fast swipe stops at the next piece instead of flying past several. */
+  scroll-snap-stop: always;
 }
 
 .pixel-image {
@@ -1604,6 +1611,15 @@ a.contact-link:focus-visible {
   /* On phones the line sits right under the slideshow, before the details. */
   .pixel-main {
     display: contents;
+  }
+
+  /* The viewer, its line and the details share one centred column, so the
+     picture sits in the middle on wider phones and small tablets too. */
+  .pixel-viewer,
+  .pixel-nav,
+  .pixel-info {
+    width: min(560px, 100%);
+    margin-inline: auto;
   }
 
   .pixel-viewer {
