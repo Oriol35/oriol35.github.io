@@ -1048,8 +1048,9 @@ document.querySelectorAll(".dither").forEach((layer) => {
       meter.setAttribute("aria-valuemax", book.pages);
       meter.setAttribute("aria-valuenow", book.page);
       meter.setAttribute("aria-valuetext", `Page ${book.page} of ${book.pages}`);
-      meter.firstElementChild.style.width = `${Math.round((book.page / book.pages) * 100)}%`;
-      $(".reading-pages").textContent = `p. ${book.page} of ${book.pages}`;
+      const percent = Math.round((book.page / book.pages) * 100);
+      meter.firstElementChild.style.width = `${percent}%`;
+      $(".reading-pages").textContent = `${book.page} / ${book.pages} · ${percent}%`;
     }
     $(".reading-note").textContent = book.note;
     $(".reading-link").href = book.link;
@@ -1325,21 +1326,52 @@ document.querySelectorAll(".dither").forEach((layer) => {
     snail.dataset.dir = String(snailDir);
   }
 
-  const lines = ["Wait for more books to come!", "Any page now…", "Slow and steady fills the shelf."];
+  // What the snail says when clicked: the first line first, then the rest in a
+  // shuffled order, every line once before any repeats. Keep each one short
+  // (about 30 characters) so the bubble fits beside it on a phone.
+  const lines = [
+    "Wait for more books to come!",
+    "Any page now…",
+    "Slow and steady fills shelves.",
+    "I'm saving this spot for you.",
+    "One page a day, like me.",
+    "Shh… someone is reading.",
+    "I've read every spine twice.",
+    "This shelf won't fill itself.",
+    "I left a trail. Bookmarks too.",
+    "Done already? I'm still here.",
+    "Careful, the plank is mine.",
+    "Spoilers move faster than me.",
+    "I'd read too, but no thumbs.",
+    "Is the next one about snails?",
+    "Lots of room. Take your time.",
+    "I'm a slow reader, apparently.",
+    () => `Page ${books[0].dataset.page ?? "…"}? Faster than me.`,
+    "Dust? Never heard of it.",
+    "My shell is full of footnotes.",
+    "Keep going, I'll wait here.",
+  ];
+  for (let i = lines.length - 1; i > 1; i--) {
+    const j = 1 + Math.floor(Math.random() * i);
+    [lines[i], lines[j]] = [lines[j], lines[i]];
+  }
   let said = 0;
   let typing = 0;
   let hush = 0;
   snail.addEventListener("click", () => {
     if (talking) return;
     talking = true;
-    const text = lines[said++ % lines.length];
-    const room = shelves.getBoundingClientRect().right - snail.getBoundingClientRect().left;
-    snail.dataset.side = room < 250 ? "right" : "left";
+    const next = lines[said++ % lines.length];
+    const text = typeof next === "function" ? next() : next;
     line.textContent = text;
     status.textContent = text;
     let shown = still.matches ? text.length : 0;
     typed.textContent = text.slice(0, shown);
     bubble.hidden = false;
+    // The bubble opens to the right of the snail unless that would run past the
+    // shelf; then it opens to the left. Measured with the full line in place.
+    const room = shelves.getBoundingClientRect().right - snail.getBoundingClientRect().left;
+    snail.dataset.side = bubble.offsetWidth > room ? "right" : "left";
     snail.dataset.talk = "";
     clearInterval(typing);
     if (!still.matches) {
