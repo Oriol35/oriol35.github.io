@@ -1052,7 +1052,9 @@ document.querySelectorAll(".dither").forEach((layer) => {
       meter.firstElementChild.style.width = `${percent}%`;
       $(".reading-pages").textContent = `${book.page} / ${book.pages} · ${percent}%`;
     }
-    $(".reading-note").textContent = book.note;
+    // A book without a note shows no empty line for it.
+    $(".reading-note").textContent = book.note ?? "";
+    $(".reading-note").hidden = !book.note;
     $(".reading-link").href = book.link;
   }
   function show(next, focus) {
