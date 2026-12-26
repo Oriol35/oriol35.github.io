@@ -1242,7 +1242,8 @@ a.contact-link:focus-visible {
 
 /* Artistic: Pixel art viewer with a line of squares, on a faint dithered ground. */
 
-.pixel {
+.pixel,
+.games {
   position: relative;
   padding: 96px var(--pad) 88px;
 }
@@ -1259,7 +1260,8 @@ a.contact-link:focus-visible {
   image-rendering: pixelated;
 }
 
-.pixel-inner {
+.pixel-inner,
+.games-inner {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -1268,7 +1270,8 @@ a.contact-link:focus-visible {
   margin: 0 auto;
 }
 
-.pixel-head {
+.pixel-head,
+.games-head {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1279,14 +1282,16 @@ a.contact-link:focus-visible {
   padding: 16px 20px;
 }
 
-.pixel-title {
+.pixel-title,
+.games-title {
   margin: 0;
   font: 300 56px/1.05 var(--font-display);
   letter-spacing: -1px;
 }
 
 .pixel-lead,
-.pixel-note {
+.pixel-note,
+.games-lead {
   max-width: 520px;
   margin: 0;
   color: var(--muted);
@@ -1427,6 +1432,179 @@ a.contact-link:focus-visible {
 .pixel-track.ticks .pixel-mark[data-current] {
   width: 3px;
   height: 10px;
+}
+
+/* Artistic: Games I enjoyed playing. A self-sorting list in a box that cuts its
+   last visible row in half, so it is clear that it scrolls; the cut edges dither
+   into the ground. Indie games get their own colour, like the FOSS terminal picks. */
+
+.games {
+  --indie: #c84a00;
+  --panel-fill: #fffaf6;
+}
+
+/* More room between the heading and the box than the other sections: both
+   dissolve into the pattern, which eats into the gap. */
+.games-inner {
+  gap: 64px;
+}
+
+/* The box itself has no fill or border: the background script paints it as a
+   lighter panel whose edges dither into the ground. */
+.games-box {
+  display: flex;
+  flex-direction: column;
+  margin: 0 -32px;
+  padding: 28px 32px 0;
+}
+
+.games-bar {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  font: 12px var(--font-label);
+}
+
+.games-bar p {
+  margin: 0;
+}
+
+.games-count {
+  color: var(--muted);
+}
+
+.games-legend {
+  color: var(--indie);
+}
+
+.games-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--rose) transparent;
+  scrollbar-width: thin;
+}
+
+.game {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 440px) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.game:last-child {
+  border-bottom: 0;
+}
+
+/* 48px: three times a 16x16 icon, and exactly the height of title plus studio. */
+.game-icon {
+  width: 48px;
+  height: 48px;
+  border: 1px dashed var(--line);
+}
+
+/* A drawn icon is a one-colour mask, painted in the row's colour. */
+.game-icon[style*="--icon"] {
+  border: 0;
+  background: currentColor;
+  mask: var(--icon) center / contain no-repeat;
+  image-rendering: pixelated;
+}
+
+.game-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.game-head p {
+  margin: 0;
+}
+
+.game-title {
+  align-self: flex-start;
+  margin: 0 -3px;
+  padding: 0 3px;
+  color: var(--text);
+  font-size: 20px;
+  line-height: 26px;
+  text-decoration: none;
+}
+
+.game-title:hover,
+.game-title:focus-visible {
+  color: var(--hover-text);
+  background: var(--hover-surface);
+}
+
+.game-arrow {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.game.indie {
+  color: var(--indie);
+}
+
+.game.indie .game-title,
+.game.indie .game-arrow {
+  color: var(--indie);
+}
+
+/* Indie titles invert on hover: solid orange behind light text. */
+.game.indie .game-title:hover,
+.game.indie .game-title:focus-visible,
+.game.indie .game-title:hover .game-arrow,
+.game.indie .game-title:focus-visible .game-arrow {
+  color: var(--panel-fill);
+  background: var(--indie);
+}
+
+.game.indie .game-title:hover .game-arrow,
+.game.indie .game-title:focus-visible .game-arrow {
+  background: none;
+}
+
+.game-meta {
+  color: var(--muted);
+  font: 12px/18px var(--font-label);
+}
+
+.game-quote {
+  max-width: 72ch;
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+@media (max-width: 1080px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero-copy {
+    padding: 96px var(--pad) 72px;
+  }
+
+  .hero-logo {
+    display: block;
+  }
+
+  .hero .box-art {
+    display: none;
+  }
 }
 
 /* Phones flash a blue box over anything tapped; the Artistic world's controls
@@ -1588,26 +1766,46 @@ a.contact-link:focus-visible {
     display: none;
   }
 
-  .pixel {
-    padding: 56px var(--pad) 48px;
-  }
-
-  .pixel-inner {
-    gap: 28px;
-  }
-
-  .pixel-title {
-    font-size: 36px;
-  }
-
+  .pixel,
+  .games,
+  .pixel-inner,
+  .games-inner,
+  .pixel-title,
+  .games-title,
   /* Keep the heading patch inside the 16px page margin. */
-  .pixel-head {
-    margin: -12px;
-    padding: 12px;
+  .pixel-head,
+  .games-head,
+  .games-inner {
+    gap: 44px;
+  }
+
+  .games-box {
+    margin: 0 -8px;
+    padding: 20px 8px 0;
   }
 
   /* On phones the icon spans the whole text block; the script sets its size per
      list, rounded down to a multiple of 16px so the pixel art stays sharp. */
+  .game {
+    grid-template-columns: var(--icon-size, 48px) minmax(0, 1fr);
+    gap: 10px 14px;
+    padding: 18px 0;
+  }
+
+  .game-icon {
+    grid-row: 1 / span 2;
+    width: var(--icon-size, 48px);
+    height: var(--icon-size, 48px);
+  }
+
+  .game-quote {
+    grid-column: 2;
+  }
+
+  .game-title {
+    font-size: 18px;
+  }
+
   /* On phones the line sits right under the slideshow, before the details. */
   .pixel-main {
     display: contents;

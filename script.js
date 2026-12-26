@@ -711,3 +711,34 @@ document.querySelectorAll(".dither").forEach((layer) => {
   });
   section.querySelectorAll("[data-panel-inside]").forEach((el) => lined.observe(el));
 });
+
+// Artistic: Games I enjoyed playing. Entries can be added in any order: the list
+// sorts itself A to Z (ignoring a leading "The"), counts itself, and cuts its last
+// visible row in half so it is clear that it scrolls.
+(() => {
+  const list = document.querySelector(".games-list");
+  if (!list) return;
+  const count = document.querySelector(".games-count");
+  const key = (item) => item.querySelector(".game-title").firstChild.textContent.trim().replace(/^the\s+/i, "");
+  const items = [...list.querySelectorAll(".game")].sort((a, b) => key(a).localeCompare(key(b), "en", { sensitivity: "base" }));
+  items.forEach((item) => list.append(item));
+  count.textContent = `${String(items.length).padStart(2, "0")} games · A–Z`;
+
+  function cut() {
+    const phone = matchMedia("(max-width: 760px)").matches;
+    const rows = phone ? 2 : 4;
+    // One size for the whole list (the shortest row's text height, in steps of
+    // 16px) keeps the text in one straight column.
+    list.style.removeProperty("--icon-size");
+    if (phone) {
+      const text = Math.min(...items.map((item) => item.querySelector(".game-head").offsetHeight + 10 + item.querySelector(".game-quote").offsetHeight));
+      list.style.setProperty("--icon-size", `${Math.max(32, Math.floor(text / 16) * 16)}px`);
+    }
+    list.style.maxHeight = "";
+    if (items.length <= rows) return;
+    const last = items[rows];
+    list.style.maxHeight = `${last.offsetTop - list.offsetTop + last.offsetHeight / 2}px`;
+  }
+
+  new ResizeObserver(cut).observe(list.parentElement);
+})();
