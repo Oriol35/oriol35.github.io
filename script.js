@@ -115,7 +115,7 @@ arrows.forEach((arrow) => {
 
 document.addEventListener("keydown", (event) => {
   if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
-  if (event.target.closest?.(".snap-track, .pixel-nav, .prints-stage")) return;
+  if (event.target.closest?.(".snap-track, .pixel-nav, .prints-stage, .reading-shelves")) return;
   if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
     event.preventDefault();
     goTo(current + (event.key === "ArrowLeft" ? -1 : 1));
@@ -992,3 +992,458 @@ document.querySelectorAll(".dither").forEach((layer) => {
 
   show(0);
 })();
+
+// Artistic: Reading. The ground (a slow dither in from the peach above, and
+// quiet pixel ivy with roses on both sides) is drawn once the section is first
+// on screen, kept as a PNG, and redrawn only when the section changes size.
+// Leaves drift and the snail crawls only while the section is on screen.
+(() => {
+  const section = document.querySelector(".reading");
+  if (!section) return;
+  const world = section.closest(".world");
+  const ground = section.querySelector(".reading-ground");
+  const leavesCanvas = section.querySelector(".reading-leaves");
+  const shelves = section.querySelector(".reading-shelves");
+  const books = [...shelves.querySelectorAll(".book")];
+  const cover = section.querySelector(".reading-cover");
+  const track = section.querySelector(".reading-snail-track");
+  const snail = track.querySelector(".reading-snail");
+  const bubble = snail.querySelector(".snail-bubble");
+  const line = snail.querySelector(".snail-line");
+  const typed = snail.querySelector(".snail-typed");
+  const status = track.querySelector(".snail-status");
+  const phone = matchMedia("(max-width: 760px)");
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const cell = 3;
+
+  // The book card.
+  let current = 0;
+  const card = section.querySelector(".reading-card");
+  // Writes book k into a card (the live one, or the measuring copy below).
+  function fill(root, k) {
+    const book = books[k].dataset;
+    const reading = book.page != null;
+    const $ = (selector) => root.querySelector(selector);
+    $(".reading-tag").textContent = `${reading ? "Reading now" : "Read"} · ${String(k + 1).padStart(2, "0")} / ${String(books.length).padStart(2, "0")}`;
+    $(".reading-name").textContent = book.title;
+    $(".reading-author").textContent = book.author;
+    $(".reading-progress").hidden = !reading;
+    if (reading) {
+      const meter = $(".reading-bar");
+      meter.setAttribute("aria-valuemax", book.pages);
+      meter.setAttribute("aria-valuenow", book.page);
+      meter.setAttribute("aria-valuetext", `Page ${book.page} of ${book.pages}`);
+      meter.firstElementChild.style.width = `${Math.round((book.page / book.pages) * 100)}%`;
+      $(".reading-pages").textContent = `p. ${book.page} of ${book.pages}`;
+    }
+    $(".reading-note").textContent = book.note;
+    $(".reading-link").href = book.link;
+  }
+  function show(next, focus) {
+    current = next;
+    books.forEach((b, k) => {
+      b.setAttribute("aria-pressed", String(k === current));
+      b.tabIndex = k === current ? 0 : -1;
+    });
+    if (focus) books[current].focus();
+    cover.src = books[current].dataset.cover;
+    fill(card, current);
+  }
+  // Books differ in what the card shows (only the current one has a progress
+  // bar, and titles and notes wrap to different lengths), so the card keeps
+  // the height of its tallest book: picking another never moves the shelf.
+  // The card is only as wide as what it holds, so each book is measured in a
+  // hidden copy at its own width, up to the room the panel has; again when
+  // that room changes and once the fonts are in.
+  const panel = card.parentElement;
+  const inner = panel.parentElement;
+  let fitRoom = 0;
+  function fitCard() {
+    const style = getComputedStyle(panel);
+    const room = inner.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    if (room <= 0 || room === fitRoom) return;
+    fitRoom = room;
+    const copy = card.cloneNode(true);
+    copy.removeAttribute("aria-live");
+    copy.setAttribute("aria-hidden", "true");
+    copy.querySelector(".reading-cover").removeAttribute("src");
+    copy.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;width:max-content;max-width:${room}px;min-height:0`;
+    panel.append(copy);
+    let tallest = 0;
+    books.forEach((b, k) => {
+      fill(copy, k);
+      tallest = Math.max(tallest, copy.getBoundingClientRect().height);
+    });
+    copy.remove();
+    card.style.minHeight = `${Math.ceil(tallest)}px`;
+  }
+  new ResizeObserver(fitCard).observe(inner);
+  document.fonts?.ready.then(() => {
+    fitRoom = 0;
+    fitCard();
+  });
+  // With a long shelf the card can be scrolled out of sight, so a picked book
+  // brings the card back into view (the arrow keys stay on the shelf).
+  books.forEach((b, k) =>
+    b.addEventListener("click", () => {
+      show(k);
+      if (card.getBoundingClientRect().top < world.getBoundingClientRect().top) {
+        card.scrollIntoView({ block: "start", behavior: still.matches ? "auto" : "smooth" });
+      }
+    }),
+  );
+  shelves.addEventListener("keydown", (event) => {
+    if (!event.target.classList.contains("book")) return;
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[event.key];
+    const to = event.key === "Home" ? 0 : event.key === "End" ? books.length - 1 : step ? Math.max(0, Math.min(books.length - 1, current + step)) : null;
+    if (to == null) return;
+    event.preventDefault();
+    show(to, true);
+  });
+
+  // The snail walks the free end of the last shelf. With room for fewer than six
+  // more books there is too little space to walk, so it stays away.
+  function placeTrack() {
+    const columns = Math.max(1, Math.floor((shelves.clientWidth + 4) / 42));
+    const used = books.length % columns;
+    const free = columns - used;
+    // A full last shelf leaves no room either: the snail never gets a shelf of its own.
+    track.hidden = used === 0 || free < 6;
+    track.style.gridColumn = `${columns - free + 1} / -1`;
+  }
+
+  // Sprites: leaves (1 dark to 4 light) and roses (1 dark to 3 light).
+  const leafShapes = [[".32", "321", ".1."], [".33.", "3221", ".21."], ["..3.", ".321", "3221", ".1.."], [".43.", "3321", "221.", "1..."], ["3.3", "232", "121", ".1."], [".343.", "3221.", "3221.", ".11.."], ["43", "32"], [".3.", "343", "232", ".1."], ["..33", ".322", "3221", "11.."], [".33..", "3222.", ".2211", "..11."], ["4.", "32", "21"], [".3.3.", "32323", ".222.", "..1.."]];
+  const roseShapes = [[".22.", "2312", "2132", ".22."], [".2.", "232", ".2."], [".222.", "23312", "21132", "2312.", ".22.."], ["22", "32"]];
+  // Ivy and roses only a step or two off the ground, so they read as a quiet texture.
+  // Colours as little-endian RGBA words, for writing straight into pixel buffers.
+  const word = (hex) => {
+    const n = parseInt(hex.slice(1), 16);
+    return ((255 << 24) | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0;
+  };
+  const words = (map) => Object.fromEntries(Object.entries(map).map(([k, v]) => [k, word(v)]));
+  const ivyColours = words({ 1: "#e2cdbb", 2: "#e9d8c9", 3: "#efe3d7", 4: "#f5ece3" });
+  const stem = word("#dac3af");
+  const roseColours = words({ 1: "#ebc2c6", 2: "#f1d1d3", 3: "#f6e1e1" });
+  const leafColours = { 1: "#e2d0c2", 2: "#e9dacd", 3: "#efe3d8", 4: "#f5ece3" };
+  const bayer = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+  const turn = (shape, o) => {
+    let g = shape.map((row) => [...row.padEnd(Math.max(...shape.map((r) => r.length)), ".")]);
+    const rotate = (m) => m[0].map((_, i) => m.map((r) => r[i]).reverse());
+    for (let k = 0; k < (o & 3); k++) g = rotate(g);
+    if (o & 4) g = g.map((r) => r.slice().reverse());
+    return g;
+  };
+  const seeded = (s) => () => ((s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296);
+
+  let leaves = [];
+  let size = [0, 0];
+  // Drawn straight into the ground canvas, one pixel per 3px cell: no image to
+  // encode, so a redraw keeps up with a resize.
+  function drawGround() {
+    const w = Math.ceil(section.clientWidth / cell);
+    const h = Math.ceil(section.clientHeight / cell);
+    if (!w || !h || (w === size[0] && h === size[1])) return;
+    size = [w, h];
+    const random = seeded(31);
+    const small = phone.matches;
+    const band = small ? 64 : 100;
+    // The ivy fills the side margins outside the content width (1200px at
+    // most, as in every section) and reaches a little way in; at least 40
+    // cells, so narrower screens keep some.
+    const margin = (section.querySelector(".reading-inner").getBoundingClientRect().left - section.getBoundingClientRect().left) / cell;
+    const side = small ? 28 : Math.max(40, Math.round(margin) + 16);
+    // Everything is written into plain pixel buffers (one 32-bit word per pixel)
+    // and handed to the canvas once: far cheaper than a fillRect per pixel.
+    ground.width = w;
+    ground.height = h;
+    const context = ground.getContext("2d");
+    const image = context.createImageData(w, h);
+    const out = new Uint32Array(image.data.buffer);
+    out.fill(word("#fef6f0"));
+    const peach = word("#fdf0e8");
+    const blush = word("#f8dedf");
+    const dot = (x, y, colour) => (out[y * w + x] = colour);
+    // A tall, slow dither from the peach above, with its faint rose pattern,
+    // into the pale ground.
+    for (let y = 0; y < band; y++) {
+      for (let x = 0; x < w; x++) {
+        const t = y / band;
+        const wave = 0.5 + 0.5 * Math.sin(x * 0.17 + y * 0.11) * Math.cos(x * 0.05 - y * 0.2);
+        if (bayer[y % 4][x % 4] / 16 >= (1 - t) * (1 - t) + (wave - 0.5) * 0.35 * (1 - t)) continue;
+        dot(x, y, peach);
+        if (bayer[(y + 2) % 4][(x + 1) % 4] / 16 < (0.25 + 0.15 * Math.sin(x * 0.09) * Math.cos(y * 0.07)) * (1 - t) * (1 - t)) dot(x, y, blush);
+      }
+    }
+    // The ivy is drawn on a half-size layer and scaled up, so its pixels are
+    // twice as big (6px on screen).
+    const lw = Math.ceil(w / 2);
+    const lh = Math.ceil(h / 2);
+    const reach = Math.round(side / 2);
+    const layer = new Uint32Array(lw * lh); // 0 = nothing drawn
+    const plot = (x, y, colour) => {
+      if (x < 0 || y < 0 || x >= lw || y >= lh) return;
+      layer[y * lw + x] = colour;
+    };
+    const sprite = (g, ox, oy, colours) => g.forEach((row, y) => row.forEach((v, k) => v !== "." && plot(ox + k, oy + y, colours[v])));
+    const vine = (x0, low, high, top, inward, bush) => {
+      let x = x0;
+      let y = lh - 1;
+      const points = [];
+      while (y > top) {
+        points.push([x, y]);
+        if (random() < 0.4) x += random() < 0.5 + inward * 0.08 ? 1 : -1;
+        x = Math.max(low, Math.min(high, x));
+        y--;
+        if (random() < 0.06 && y > top + 10) {
+          let bx = x;
+          let by = y;
+          const length = 8 + Math.floor(random() * 18);
+          const way = random() < 0.5 ? -1 : 1;
+          for (let i = 0; i < length; i++) {
+            points.push([bx, by]);
+            bx = Math.max(low, Math.min(high, bx + (random() < 0.6 ? way : 0)));
+            by -= random() < 0.7 ? 1 : 0;
+          }
+        }
+      }
+      points.forEach(([px, py]) => plot(px, py, stem));
+      const roses = [];
+      points.forEach(([px, py]) => {
+        const t = (py - top) / (lh - top);
+        if (random() < 0.1 + bush * 0.08 * (0.25 + t * 0.9)) {
+          const spread = Math.round(1 + t * bush * 1.4);
+          sprite(turn(leafShapes[Math.floor(random() * leafShapes.length)], Math.floor(random() * 8)), px - 1 + Math.round((random() - 0.5) * spread * 2), py - 1 + Math.round((random() - 0.5) * 3), ivyColours);
+        }
+        if (random() < 0.03) roses.push([px, py]);
+      });
+      roses.forEach(([px, py]) => sprite(turn(roseShapes[Math.floor(random() * roseShapes.length)], Math.floor(random() * 4)), px - 2 + Math.round((random() - 0.5) * 4), py - 2, roseColours));
+    };
+    const count = small ? 4 : 8;
+    for (let k = 0; k < count; k++) {
+      const f = (k + 0.5) / count;
+      const top = Math.round(lh * (small ? 0.35 + (0.3 * ((k * 3) % count)) / count : 0.1 + (0.5 * ((k * 5) % count)) / count));
+      const bush = small ? 3 : 4;
+      vine(Math.round(1 + f * (reach - 2)), 0, reach + 1, top, 1, bush);
+      vine(Math.round(lw - 2 - f * (reach - 2)), lw - reach - 2, lw - 1, top + 3, -1, bush);
+    }
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const v = layer[(y >> 1) * lw + (x >> 1)];
+        if (v) out[y * w + x] = v;
+      }
+    }
+    context.putImageData(image, 0, 0);
+
+    leavesCanvas.width = w;
+    leavesCanvas.height = h;
+    leaves = Array.from({ length: small ? 10 : 24 }, () => ({
+      x: side * 0.4 + random() * (w - 0.8 * side),
+      y: band * 0.5 + random() * (h - band * 0.5),
+      shape: Math.floor(random() * leafShapes.length),
+      o: Math.floor(random() * 8),
+      phase: random() * 6.28,
+      speed: 0.05 + random() * 0.07,
+    }));
+    drawLeaves();
+  }
+
+  function drawLeaves() {
+    const context = leavesCanvas.getContext("2d");
+    context.clearRect(0, 0, leavesCanvas.width, leavesCanvas.height);
+    for (const leaf of leaves) {
+      const ox = Math.round(leaf.x + Math.sin(leaf.phase) * 3);
+      const oy = Math.round(leaf.y);
+      turn(leafShapes[leaf.shape], leaf.o).forEach((row, y) =>
+        row.forEach((v, k) => {
+          if (v === ".") return;
+          context.fillStyle = leafColours[v];
+          context.fillRect(ox + k, oy + y, 1, 1);
+        }),
+      );
+    }
+  }
+
+  // The snail: one 3px step about every 400ms, turning at each end.
+  let snailX = 0;
+  let snailDir = 1;
+  let talking = false;
+  function crawl() {
+    if (talking || track.hidden) return;
+    const max = Math.max(0, track.clientWidth - 54);
+    let next = snailX + 3 * snailDir;
+    if (next > max || next < 0) {
+      snailDir = -snailDir;
+      next = Math.max(0, Math.min(max, next));
+    }
+    snailX = next;
+    snail.style.left = `${snailX}px`;
+    snail.dataset.frame = snail.dataset.frame === "1" ? "0" : "1";
+    snail.dataset.dir = String(snailDir);
+  }
+
+  const lines = ["Wait for more books to come!", "Any page now…", "Slow and steady fills the shelf."];
+  let said = 0;
+  let typing = 0;
+  let hush = 0;
+  snail.addEventListener("click", () => {
+    if (talking) return;
+    talking = true;
+    const text = lines[said++ % lines.length];
+    const room = shelves.getBoundingClientRect().right - snail.getBoundingClientRect().left;
+    snail.dataset.side = room < 250 ? "right" : "left";
+    line.textContent = text;
+    status.textContent = text;
+    let shown = still.matches ? text.length : 0;
+    typed.textContent = text.slice(0, shown);
+    bubble.hidden = false;
+    snail.dataset.talk = "";
+    clearInterval(typing);
+    if (!still.matches) {
+      typing = setInterval(() => {
+        typed.textContent = text.slice(0, ++shown);
+        if (shown >= text.length) clearInterval(typing);
+      }, 40);
+    }
+    clearTimeout(hush);
+    hush = setTimeout(() => {
+      clearInterval(typing);
+      bubble.hidden = true;
+      status.textContent = "";
+      delete snail.dataset.talk;
+      talking = false;
+    }, text.length * 40 + 2400);
+  });
+
+  // Run only while the section is on screen, in the active world, in a visible
+  // tab, and without reduced motion. Off-screen worlds can still count as
+  // intersecting, so check the real box and the active world as well.
+  let seen = false;
+  let frame = 0;
+  let last = 0;
+  let ticks = 0;
+  function tick(time) {
+    frame = 0;
+    if (!onScreen()) return;
+    if (time - last > 66) {
+      last = time;
+      for (const leaf of leaves) {
+        leaf.y += leaf.speed * 4;
+        leaf.phase += 0.1;
+        if (leaf.y > leavesCanvas.height) {
+          leaf.y = (phone.matches ? 64 : 100) * 0.5;
+          leaf.x = Math.random() * leavesCanvas.width;
+        }
+        if (Math.random() < 0.015) leaf.o = (leaf.o + 1) % 8;
+      }
+      drawLeaves();
+      if (++ticks % 6 === 0) crawl();
+    }
+    frame = requestAnimationFrame(tick);
+  }
+  function onScreen() {
+    const box = section.getBoundingClientRect();
+    return !document.hidden && root.dataset.world === world.dataset.world && box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth;
+  }
+  function check() {
+    if (!onScreen()) return;
+    if (!seen) {
+      seen = true;
+      section.dataset.seen = "";
+    }
+    // Also catches up on a resize that happened off screen.
+    drawGround();
+    if (!frame && !still.matches) frame = requestAnimationFrame(tick);
+  }
+  new IntersectionObserver(check).observe(section);
+  world.addEventListener("scroll", check, { passive: true });
+  rail.addEventListener("scroll", check, { passive: true });
+  new MutationObserver(check).observe(root, { attributes: true, attributeFilter: ["data-world"] });
+  document.addEventListener("visibilitychange", check);
+  still.addEventListener("change", check);
+
+  let groundQueued = false;
+  new ResizeObserver(() => {
+    placeTrack();
+    snailX = Math.min(snailX, Math.max(0, track.clientWidth - 54));
+    snail.style.left = `${snailX}px`;
+    // At most once a frame, and only on screen (check() catches up later).
+    if (!seen || groundQueued) return;
+    groundQueued = true;
+    requestAnimationFrame(() => {
+      groundQueued = false;
+      if (onScreen()) drawGround();
+    });
+  }).observe(section);
+
+  // Spine colours. Each book gets its own colour from a walk along a small base
+  // palette: its position steps by the golden ratio, so every new book lands
+  // between earlier ones and no two books share a colour, however many there
+  // are. A book can still pick its own with data-colour="#rrggbb" (say, the main
+  // colour of its cover). The bands, accent line and title ink are derived, and
+  // the spine is darkened or lightened until its title reads at 4.5:1 or more.
+  // Base colours in hue order (teal, navy, plum, rose, ochre, olive), blended
+  // around the colour wheel so the in-between colours stay as rich as these.
+  const anchors = ["#2f5d62", "#2e3a5c", "#6a3e62", "#a25a63", "#c8913a", "#667537"];
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const hex = (c) => `#${c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("")}`;
+  const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  const luminance = (c) => {
+    const [r, g, b] = c.map((v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a, b) => {
+    const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+    return (x + 0.05) / (y + 0.05);
+  };
+  const toHsl = ([r, g, b]) => {
+    r /= 255;
+    g /= 255;
+    b /= 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const l = (max + min) / 2;
+    const d = max - min;
+    if (!d) return [0, 0, l];
+    const s = d / (1 - Math.abs(2 * l - 1));
+    const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [h * 60, s, l];
+  };
+  const fromHsl = ([h, s, l]) => {
+    const c = (1 - Math.abs(2 * l - 1)) * s;
+    const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+    const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+    return [r, g, b].map((v) => (v + l - c / 2) * 255);
+  };
+  const blend = (a, b, t) => {
+    const [h1, s1, l1] = toHsl(a);
+    const [h2, s2, l2] = toHsl(b);
+    const turn = ((h2 - h1 + 540) % 360) - 180; // the short way round
+    return fromHsl([(h1 + turn * t + 360) % 360, s1 + (s2 - s1) * t, l1 + (l2 - l1) * t]);
+  };
+  const pale = rgb("#fef6f0");
+  const dark = rgb("#2e1f16");
+  books.forEach((book, i) => {
+    let main;
+    if (book.dataset.colour) main = rgb(book.dataset.colour);
+    else {
+      const at = ((i * 0.6180339887) % 1) * anchors.length;
+      const k = Math.floor(at);
+      main = blend(rgb(anchors[k]), rgb(anchors[(k + 1) % anchors.length]), at - k);
+    }
+    const ink = contrast(main, pale) >= contrast(main, dark) ? pale : dark;
+    for (let n = 0; n < 20 && contrast(main, ink) < 4.5; n++) main = mix(main, ink === pale ? [0, 0, 0] : [255, 255, 255], 0.06);
+    book.style.setProperty("--book", hex(main));
+    book.style.setProperty("--book-dark", hex(mix(main, [0, 0, 0], 0.4)));
+    book.style.setProperty("--book-accent", hex(mix(main, [255, 240, 210], 0.72)));
+    book.style.setProperty("--book-ink", hex(ink));
+    if (!book.style.getPropertyValue("--book-height")) book.style.setProperty("--book-height", `${182 + ((i * 7) % 11)}px`);
+  });
+
+  show(0);
+  placeTrack();
+})();
+
+const start = Math.max(indexOf(location.hash), 0);
+rail.scrollTo({ left: start * rail.clientWidth, behavior: "auto" });
+setCurrent(start);

@@ -2091,6 +2091,443 @@ a.contact-link:focus-visible {
   }
 }
 
+/* Artistic: Reading, the analog side. A pale ground with quiet pixel ivy on both
+   sides and leaves drifting, a book card, and stacked shelves that pick the book.
+   The card and heading are plain patches of the ground colour: no border, they
+   just keep the ivy and leaves out from behind the text. */
+.reading {
+  --reading-ground: #fef6f0;
+  --reading-text: #2e1f16;
+  --reading-muted: #6b5648;
+  --reading-line: #eadbcf;
+  --reading-sepia: #8a5a3b;
+  /* Times New Roman from the system: nothing to download. Android has no Times,
+     so it falls back to Tinos or Liberation Serif (same shapes) where installed,
+     then to its own serif. */
+  --reading-serif: "Times New Roman", Times, Tinos, "Liberation Serif", serif;
+  position: relative;
+  /* The top padding holds the slow dither in from the section above. */
+  padding: 300px var(--pad) 96px;
+  background: var(--reading-ground);
+  color: var(--reading-text);
+}
+
+.reading-ground,
+.reading-leaves {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.reading-inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* The heading and the book card share one plain rectangle of the ground over
+   the ivy, only as wide as what it holds. */
+.reading-panel {
+  display: flex;
+  flex-direction: column;
+  align-self: flex-start;
+  gap: 36px;
+  max-width: 100%;
+  padding: 32px 36px;
+  background: var(--reading-ground);
+}
+
+.reading-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reading-title {
+  margin: 0;
+  font: 400 52px/1.1 var(--reading-serif);
+}
+
+.reading-lead {
+  max-width: 520px;
+  margin: 0;
+  color: var(--reading-muted);
+  font: 16px/1.6 var(--reading-serif);
+}
+
+.reading-card {
+  scroll-margin-top: 56px;
+  display: flex;
+  gap: 40px;
+  align-items: flex-start;
+}
+
+/* Covers are 32x48 pixel art, scaled by whole numbers: 4x here, 3x on phones. */
+.reading-cover {
+  flex-shrink: 0;
+  width: 128px;
+  height: 192px;
+  image-rendering: pixelated;
+}
+
+.reading-details {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.reading-details p {
+  margin: 0;
+}
+
+.reading-tag,
+.reading-pages {
+  font: 12px var(--font-label);
+}
+
+.reading-tag {
+  color: var(--reading-muted);
+}
+
+.reading-name {
+  font: 34px/1.2 var(--reading-serif);
+  overflow-wrap: anywhere;
+}
+
+.reading-author {
+  color: var(--reading-muted);
+  font: italic 16px var(--reading-serif);
+}
+
+.reading-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.reading-progress[hidden] {
+  display: none;
+}
+
+.reading-bar {
+  position: relative;
+  flex: 0 1 240px;
+  min-width: 120px;
+  height: 6px;
+  background: var(--reading-line);
+}
+
+.reading-bar span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--reading-sepia);
+}
+
+.reading-pages {
+  white-space: nowrap;
+}
+
+.reading-details .reading-note {
+  max-width: 60ch;
+  margin-top: 4px;
+  color: var(--reading-muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.reading-link {
+  align-self: flex-start;
+  margin: 0 -3px;
+  padding: 0 3px;
+  color: var(--reading-sepia);
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.reading-link:hover,
+.reading-link:focus-visible {
+  background: var(--reading-line);
+}
+
+/* Shelves: one 270px row per shelf (headroom, books, a 16px plank), drawn as a
+   repeating background, so any number of books wraps onto new shelves. Past
+   two and a half shelves the stack scrolls. */
+.reading-shelves {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 38px);
+  grid-auto-rows: 270px;
+  column-gap: 4px;
+  align-items: end;
+  max-height: 675px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  /* Rose-toned wood, to sit with the Artistic peach and rose. */
+  /* One 270px tile repeated down, rather than a repeating gradient: that would
+     blend the plank's dark underside into the top pixel of every shelf. */
+  background: linear-gradient(to bottom, transparent 254px, #d9a3a0 254px 257px, #a9666c 257px 267px, #74414b 267px) 0 0 / 100% 270px repeat-y;
+  background-attachment: local;
+}
+
+.book {
+  position: relative;
+  width: 38px;
+  height: var(--book-height);
+  margin-bottom: 16px;
+  padding: 12px 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--book);
+  box-shadow: inset 0 7px 0 var(--book-dark), inset 0 9px 0 var(--book-accent), inset 0 -7px 0 var(--book-dark), inset 0 -9px 0 var(--book-accent), inset -3px 0 0 rgb(0 0 0 / 14%);
+  color: var(--book-ink);
+  cursor: pointer;
+}
+
+.book:hover {
+  transform: translateY(-4px);
+}
+
+.book[aria-pressed="true"] {
+  transform: translateY(-10px);
+}
+
+.book:focus-visible,
+.reading-snail:focus-visible {
+  outline: 2px solid var(--reading-sepia);
+  outline-offset: 3px;
+}
+
+.book-title {
+  display: block;
+  height: 100%;
+  margin: 0 auto;
+  overflow: hidden;
+  font: 14px/1 var(--reading-serif);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+}
+
+/* The bookmark of the book being read: a ribbon lying down the spine. */
+.book-ribbon {
+  position: absolute;
+  top: -6px;
+  right: 2px;
+  filter: drop-shadow(2px 2px 0 rgb(46 31 22 / 40%));
+}
+
+.book-ribbon::before {
+  content: "";
+  display: block;
+  width: 12px;
+  height: 40px;
+  background: linear-gradient(to right, #ee8fb0 0 4px, #d24b7a 4px 8px, #a8335e 8px);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 6px), 0 100%);
+}
+
+.reading-snail-track {
+  position: relative;
+  height: 270px;
+}
+
+.reading-snail {
+  position: absolute;
+  bottom: 16px;
+  left: 0;
+  width: 54px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* Two 18x12 frames side by side, shown at 3x. */
+.snail-sprite {
+  display: block;
+  width: 54px;
+  height: 36px;
+  background: url("assets/reading/snail.png") 0 0 / 108px 36px;
+  image-rendering: pixelated;
+}
+
+/* The sprite is only fetched once the section has been on screen. */
+.reading:not([data-seen]) .snail-sprite {
+  background-image: none;
+}
+
+.reading-snail[data-frame="1"] .snail-sprite {
+  background-position: -54px 0;
+}
+
+.reading-snail[data-dir="-1"] .snail-sprite {
+  scale: -1 1;
+}
+
+.reading-snail[data-talk] .snail-sprite {
+  animation: snail-bob 0.5s steps(2) 3;
+}
+
+.snail-bubble {
+  position: absolute;
+  bottom: 46px;
+  left: 0;
+  padding: 8px 12px;
+  border: 2px solid var(--reading-sepia);
+  background: var(--reading-ground);
+  box-shadow: 3px 3px 0 var(--reading-line);
+  color: var(--reading-text);
+  font: italic 15px/1.3 var(--reading-serif);
+  white-space: nowrap;
+  transform-origin: 20px 100%;
+  animation: snail-pop 0.24s steps(3) both;
+}
+
+.reading-snail[data-side="right"] .snail-bubble {
+  right: 0;
+  left: auto;
+  transform-origin: calc(100% - 20px) 100%;
+}
+
+.snail-bubble[hidden] {
+  display: none;
+}
+
+.snail-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -8px;
+  left: 20px;
+  width: 8px;
+  height: 6px;
+  background: var(--reading-sepia);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.reading-snail[data-side="right"] .snail-bubble::after {
+  right: 20px;
+  left: auto;
+}
+
+.snail-line {
+  visibility: hidden;
+}
+
+.snail-typed {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+}
+
+@keyframes snail-pop {
+  0% { transform: scale(0.4); }
+  50% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+@keyframes snail-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snail-bubble,
+  .reading-snail[data-talk] .snail-sprite {
+    animation: none;
+  }
+}
+
+/* The brackets hang straight under the lowest plank: the negative margin takes
+   back the column gap that would otherwise float them below it. */
+.reading-brackets {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -36px;
+  padding: 0 40px;
+}
+
+.reading-brackets span {
+  width: 12px;
+  height: 18px;
+  background: #74414b;
+}
+
+@media (max-width: 760px) {
+  .reading {
+    padding-top: 200px;
+    padding-bottom: 64px;
+  }
+
+  .reading-inner {
+    gap: 24px;
+  }
+
+  .reading-panel {
+    gap: 24px;
+    padding: 20px;
+  }
+
+  .reading-title {
+    font-size: 34px;
+  }
+
+  /* Phone card: the cover beside the title and author only; the progress, note
+     and link use the full width under them. */
+  .reading-card {
+    scroll-margin-top: 68px;
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 6px 16px;
+    align-items: start;
+  }
+
+  .reading-cover {
+    grid-row: 1 / span 4;
+    width: 96px;
+    height: 144px;
+  }
+
+  .reading-details {
+    display: contents;
+  }
+
+  .reading-tag,
+  .reading-name,
+  .reading-author {
+    grid-column: 2;
+  }
+
+  .reading-progress,
+  .reading-details .reading-note,
+  .reading-link {
+    grid-column: 1 / -1;
+  }
+
+  .reading-progress {
+    margin-top: 12px;
+  }
+
+  .reading-name {
+    font-size: 22px;
+  }
+
+  .reading-brackets {
+    margin-top: -24px;
+    padding: 0 18px;
+  }
+}
+
 @media (max-width: 760px) {
   :root {
     --pad: 16px;

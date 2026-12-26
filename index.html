@@ -309,6 +309,60 @@
           </div>
         </div>
       </section>
+      <section class="reading" aria-labelledby="reading-title">
+        <canvas class="reading-ground" aria-hidden="true"></canvas>
+        <canvas class="reading-leaves" aria-hidden="true"></canvas>
+        <div class="reading-inner">
+          <div class="reading-panel">
+            <div class="reading-head">
+              <h2 class="reading-title" id="reading-title">Reading</h2>
+              <p class="reading-lead">[One line about what you read.] Pick a book from the shelf.</p>
+            </div>
+            <div class="reading-card" aria-live="polite">
+              <img class="reading-cover" src="assets/reading/book-1.png" alt="" width="32" height="48" loading="lazy" decoding="async">
+              <div class="reading-details">
+                <p class="reading-tag">Reading now · 01 / 06</p>
+                <p class="reading-name">[Current book title]</p>
+                <p class="reading-author">[Author]</p>
+                <div class="reading-progress">
+                  <div class="reading-bar" role="progressbar" aria-label="Pages read" aria-valuemin="0" aria-valuemax="340" aria-valuenow="214" aria-valuetext="Page 214 of 340"><span style="width: 63%"></span></div>
+                  <p class="reading-pages">p. 214 of 340</p>
+                </div>
+                <p class="reading-note">[One line on why you picked it up.]</p>
+                <a class="reading-link" href="https://openlibrary.org/" target="_blank" rel="noopener noreferrer">Open Library<span aria-hidden="true">&nbsp;↗</span></a>
+              </div>
+            </div>
+          </div>
+          <!--
+            Bookshelf, newest first. The first book is the one shown in the card at first.
+            To add a book, copy a button and fill in:
+            - data-title, data-author and aria-label ("Title by Author").
+            - data-page and data-pages only on the book you are reading now: it gets the
+              progress bar, and add <span class="book-ribbon" aria-hidden="true"></span> to it.
+            - data-cover: a 32x48 PNG in assets/reading/ (see the README there).
+            - data-link: the book's Open Library page. data-note: one line.
+            Spine colours and heights are made by the script, all different. To choose a
+            spine colour yourself, add data-colour="#rrggbb" (its title stays readable).
+            Books wrap onto new shelves by themselves; the snail always takes the free end.
+          -->
+          <div class="reading-shelves" role="group" aria-label="Bookshelf, newest first">
+            <button class="book" type="button" aria-pressed="true" tabindex="0" aria-label="[Current book title] by [Author], reading now" data-title="[Current book title]" data-author="[Author]" data-page="214" data-pages="340" data-cover="assets/reading/book-1.png" data-link="https://openlibrary.org/" data-note="[One line on why you picked it up.]"><span class="book-title">[Current book title]</span><span class="book-ribbon" aria-hidden="true"></span></button>
+            <button class="book" type="button" aria-pressed="false" tabindex="-1" aria-label="[Previous book] by [Author]" data-title="[Previous book]" data-author="[Author]" data-cover="assets/reading/book-2.png" data-link="https://openlibrary.org/" data-note="[One line on what stayed with you.]"><span class="book-title">[Previous book]</span></button>
+            <button class="book" type="button" aria-pressed="false" tabindex="-1" aria-label="[A longer book title] by [Author]" data-title="[A longer book title]" data-author="[Author]" data-cover="assets/reading/book-3.png" data-link="https://openlibrary.org/" data-note="[One line on what stayed with you.]"><span class="book-title">[A longer book title]</span></button>
+            <button class="book" type="button" aria-pressed="false" tabindex="-1" aria-label="[Book four] by [Author]" data-title="[Book four]" data-author="[Author]" data-cover="assets/reading/book-4.png" data-link="https://openlibrary.org/" data-note="[One line on what stayed with you.]"><span class="book-title">[Book four]</span></button>
+            <button class="book" type="button" aria-pressed="false" tabindex="-1" aria-label="[Book five] by [Author]" data-title="[Book five]" data-author="[Author]" data-cover="assets/reading/book-5.png" data-link="https://openlibrary.org/" data-note="[One line on what stayed with you.]"><span class="book-title">[Book five]</span></button>
+            <button class="book" type="button" aria-pressed="false" tabindex="-1" aria-label="[Book six] by [Author]" data-title="[Book six]" data-author="[Author]" data-cover="assets/reading/book-6.png" data-link="https://openlibrary.org/" data-note="[One line on what stayed with you.]"><span class="book-title">[Book six]</span></button>
+            <div class="reading-snail-track">
+              <button class="reading-snail" type="button" aria-label="A snail on the shelf">
+                <span class="snail-sprite" aria-hidden="true"></span>
+                <span class="snail-bubble" aria-hidden="true" hidden><span class="snail-line"></span><span class="snail-typed"></span></span>
+              </button>
+              <span class="visually-hidden snail-status" role="status"></span>
+            </div>
+          </div>
+          <div class="reading-brackets" aria-hidden="true"><span></span><span></span></div>
+        </div>
+      </section>
     </section>
 
     <section class="world" id="technical" data-world="technical" aria-label="Technical" tabindex="-1">
