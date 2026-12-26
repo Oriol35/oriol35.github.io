@@ -45,18 +45,19 @@
 }
 
 [data-world="artistic"] {
-  --surface: #fffdfc;
-  --text: #2a1418;
-  --muted: #6e4e50;
-  --line: #f2d5d1;
-  --accent: #b8433a;
-  --accent-text: #fffdfc;
-  --accent-hover: #a23a32;
-  --tint: #f2a79e;
-  --panel: #fff8f6;
-  --hover-surface: #fff3f0;
-  --hover-text: #5c2328;
-  --hover-time: 240ms;
+  --surface: #fdf0e8;
+  --text: #341424;
+  --muted: #6c525b;
+  --line: #f4ccd0;
+  --accent: #b8426c;
+  --accent-text: #fdf0e8;
+  --accent-hover: #a3385e;
+  --rose: #d24b7a;
+  --tint: #f8dedf;
+  --panel: #fef6f0;
+  --hover-surface: #f8dedf;
+  --hover-text: #341424;
+  --hover-time: 0ms;
   --font-display: "Unbounded", sans-serif;
   --font-body: "Portfolio Sans", sans-serif;
 }
@@ -1133,44 +1134,415 @@ a.contact-link:focus-visible {
   color: var(--accent);
 }
 
-/* Pages still to be built from the design */
+/* Artistic: Game of Life intro, seeded with the name. */
 
-.draft-hero {
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.life {
+  overflow: hidden;
+}
+
+.life-canvas {
+  display: block;
+  width: 100%;
+  image-rendering: pixelated;
+}
+
+.life-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 57px;
+  padding: 6px var(--pad);
+  border-top: 1px solid var(--line);
+}
+
+.life-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.life-credit,
+.life-gen {
+  color: var(--muted);
+  font: 12px var(--font-label);
+}
+
+.life-gen {
+  margin-right: 8px;
+}
+
+.life-credit {
+  margin-left: -8px;
+  padding: 6px 8px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.life-credit:hover,
+.life-credit:focus-visible {
+  color: var(--hover-text);
+  background: var(--hover-surface);
+}
+
+.life-gen {
+  font-variant-numeric: tabular-nums;
+}
+
+.life-button {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  color: var(--text);
+  background: var(--surface);
+  cursor: pointer;
+  transition: background-color var(--hover-time), color var(--hover-time);
+}
+
+.life-button:hover,
+.life-button:focus-visible {
+  color: var(--hover-text);
+  background: var(--hover-surface);
+}
+
+.life-button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.life-button .icon-pause,
+.life-button[aria-pressed="true"] .icon-play {
+  display: none;
+}
+
+.life-button[aria-pressed="true"] .icon-pause {
+  display: block;
+}
+
+/* Artistic: Pixel art viewer with a line of squares, on a faint dithered ground. */
+
+.pixel {
+  position: relative;
+  padding: 96px var(--pad) 88px;
+}
+
+.dither {
+  position: absolute;
+  inset: 0;
+  background: no-repeat 0 0 / 100% 100%;
+  image-rendering: pixelated;
+}
+
+.pixel-inner {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  justify-content: center;
-  min-height: 100%;
-  padding: var(--pad);
+  gap: 40px;
+  max-width: 1200px;
+  margin: 0 auto;
 }
 
-.draft-hero h1 {
-  font-family: var(--font-display);
-  font-size: clamp(56px, 13vw, 180px);
-  font-weight: 300;
-  line-height: 1.1;
-  overflow-wrap: anywhere;
+.pixel-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-self: flex-start;
+  /* A clean patch of the ground behind the heading that dissolves into the
+     pattern; the negative margin keeps the text where it was. */
+  margin: -16px -20px;
+  padding: 16px 20px;
 }
 
-#artistic {
-  background: linear-gradient(to bottom, var(--surface) 45%, var(--tint));
+.pixel-title {
+  margin: 0;
+  font: 300 56px/1.05 var(--font-display);
+  letter-spacing: -1px;
 }
 
-@media (max-width: 1080px) {
-  .hero {
-    grid-template-columns: minmax(0, 1fr);
+.pixel-lead,
+.pixel-note {
+  max-width: 520px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* The fill of the rectangle behind the pixel art text. */
+.pixel {
+  --panel-fill: #fffaf6;
+}
+
+.pixel-card {
+  display: none;
+}
+
+.pixel-main {
+  display: flex;
+  gap: 56px;
+  align-items: flex-end;
+}
+
+.pixel-viewer {
+  flex-shrink: 0;
+  width: min(560px, 100%);
+  aspect-ratio: 1;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+/* One slide per piece; swipe or scroll sideways, and it snaps to each piece. */
+.pixel-strip {
+  display: flex;
+  height: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.pixel-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.pixel-slide {
+  display: grid;
+  flex: 0 0 100%;
+  place-items: center;
+  scroll-snap-align: center;
+}
+
+.pixel-image {
+  width: calc(100% - 8px);
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.pixel-info {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pixel-info p {
+  margin: 0;
+}
+
+.pixel-count,
+.pixel-meta {
+  font: 13px var(--font-label);
+}
+
+.pixel-count,
+.pixel-size {
+  color: var(--muted);
+}
+
+.pixel-name {
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+/* The whole line is one target: a press anywhere picks the nearest piece, and dragging scrubs. */
+.pixel-track {
+  position: relative;
+  height: 56px;
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.pixel-track::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--muted);
+}
+
+.pixel-track:focus-visible {
+  outline-offset: 4px;
+}
+
+.pixel-mark {
+  position: absolute;
+  top: 50%;
+  width: var(--mark, 14px);
+  height: var(--mark, 14px);
+  background: var(--rose);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.pixel-mark[data-current] {
+  width: calc(var(--mark, 14px) * 0.57);
+  height: calc(var(--mark, 14px) * 0.57);
+  background: #ee8fb0;
+}
+
+.pixel-mark[data-hover] {
+  outline: 2px solid var(--rose);
+  outline-offset: 3px;
+}
+
+/* Too many pieces for squares: thin ticks instead. */
+.pixel-track.ticks .pixel-mark {
+  width: 1px;
+  height: 16px;
+}
+
+.pixel-track.ticks .pixel-mark[data-current] {
+  width: 3px;
+  height: 10px;
+}
+
+/* Phones flash a blue box over anything tapped; the Artistic world's controls
+   show their own pressed states instead. */
+[data-world="artistic"] :is(a, button, [role="slider"], [tabindex]) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Long presses on the slider or the pieces should not open a link or image menu,
+   or start a text selection, while someone glides along them. */
+.pixel-track,
+.pixel-strip,
+.pixel-image {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.pixel-image {
+  -webkit-user-drag: none;
+}
+
+/* Desktop: the viewer on the left with the line under it, the heading and the
+   details on the right, so the whole section fits on one screen. The viewer
+   shrinks on short screens (the script keeps the pixel scale a whole number). */
+@media (min-width: 761px) {
+  .pixel {
+    /* Shrinks with the screen's height, and with its width so the text
+       column keeps at least about 300px. */
+    --viewer: clamp(300px, min(100svh - 300px, 100vw - 480px), 560px);
+    /* The space between the text and the edges of its rectangle: 48px on wide
+       screens, less beside a small viewer so the note keeps room. */
+    --pixel-pad: clamp(24px, 5vw - 16px, 48px);
+    padding-top: 72px;
+    padding-bottom: 64px;
   }
 
-  .hero-copy {
-    padding: 96px var(--pad) 72px;
+  .pixel-inner {
+    display: grid;
+    /* The viewer, and a text column taking the rest of the width (the full
+       1200px content width, like the other worlds), whose heading and
+       details together are exactly as tall as the viewer. */
+    grid-template-columns: var(--viewer) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 16px 56px;
   }
 
-  .hero-logo {
+  /* The heading sits inside the rectangle by its padding; the title is
+     trimmed to its capitals so the padding is measured to the letters. */
+  .pixel-head {
+    --panel-off: 1;
+    --flat-off: 1;
+    grid-column: 2;
+    grid-row: 1;
+    margin: var(--pixel-pad) var(--pixel-pad) 0;
+    padding: 0;
+  }
+
+  /* One rectangle behind the text column, exactly as tall as the viewer's
+     frame, that breaks into the pattern inside its edges (so it is solid level
+     with the picture): on wide screens it takes the place
+     of the heading's patch and the fades around the heading and the details. */
+  .pixel-card {
     display: block;
+    grid-column: 2;
+    grid-row: 1 / 3;
+    /* Its right edge is the 1200px content edge. */
+    margin: 0;
+    pointer-events: none;
   }
 
-  .hero .box-art {
-    display: none;
+  .pixel-title {
+    text-box: trim-start cap alphabetic;
+  }
+
+  /* Without text-box trimming: 0.114em is the space above Unbounded's
+     capitals in its line. */
+  @supports not (text-box: trim-start cap alphabetic) {
+    .pixel-title {
+      margin-top: -0.114em;
+    }
+  }
+
+  .pixel-main {
+    display: contents;
+  }
+
+  .pixel-viewer {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    width: var(--viewer);
+  }
+
+  /* The details fill the rest of the column down to the viewer's bottom edge
+     and never push it taller: a long note scrolls inside the box while the
+     count, name and date stay put. (Size containment keeps the text from
+     counting towards the row's height.) */
+  .pixel-info {
+    --flat-off: 1;
+    grid-column: 2;
+    grid-row: 2;
+    align-self: stretch;
+    contain: size;
+    margin-top: 24px;
+    margin-right: var(--pixel-pad);
+    margin-bottom: var(--pixel-pad);
+    margin-left: var(--pixel-pad);
+    overflow: hidden;
+  }
+
+  .pixel-info .pixel-note {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+
+  .pixel-nav {
+    grid-column: 1;
+    grid-row: 3;
   }
 }
 
@@ -1203,6 +1575,52 @@ a.contact-link:focus-visible {
     height: 60px;
     padding: 0;
     font-size: 12px;
+  }
+
+  .life-credit-long {
+    display: none;
+  }
+
+  .pixel {
+    padding: 56px var(--pad) 48px;
+  }
+
+  .pixel-inner {
+    gap: 28px;
+  }
+
+  .pixel-title {
+    font-size: 36px;
+  }
+
+  /* Keep the heading patch inside the 16px page margin. */
+  .pixel-head {
+    margin: -12px;
+    padding: 12px;
+  }
+
+  /* On phones the icon spans the whole text block; the script sets its size per
+     list, rounded down to a multiple of 16px so the pixel art stays sharp. */
+  /* On phones the line sits right under the slideshow, before the details. */
+  .pixel-main {
+    display: contents;
+  }
+
+  .pixel-viewer {
+    order: 1;
+  }
+
+  .pixel-nav {
+    order: 2;
+    margin-top: -12px;
+  }
+
+  .pixel-info {
+    order: 3;
+  }
+
+  .pixel-name {
+    font-size: 22px;
   }
 
   .mobile-brand {

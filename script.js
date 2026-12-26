@@ -115,7 +115,7 @@ arrows.forEach((arrow) => {
 
 document.addEventListener("keydown", (event) => {
   if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
-  if (event.target.closest?.(".snap-track")) return;
+  if (event.target.closest?.(".snap-track, .pixel-nav")) return;
   if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
     event.preventDefault();
     goTo(current + (event.key === "ArrowLeft" ? -1 : 1));
@@ -124,7 +124,8 @@ document.addEventListener("keydown", (event) => {
   if (!/^[a-z]$/i.test(event.key)) return;
 
   const selector = `[data-key="${event.key.toLowerCase()}"]`;
-  const target = worlds[current].querySelector(selector) ?? document.querySelector(selector);
+  // Keys marked data-key-local only work inside their own world.
+  const target = worlds[current].querySelector(selector) ?? document.querySelector(`${selector}:not([data-key-local])`);
   if (!target) return;
   if (target.getAttribute("href")?.startsWith("#")) goTo(worlds.indexOf(target.closest(".world")));
   target.click();
@@ -247,6 +248,452 @@ techBody.addEventListener("pointermove", (event) => {
 
 techBody.addEventListener("pointerleave", hideGrid);
 
-const start = Math.max(indexOf(location.hash), 0);
-rail.scrollTo({ left: start * rail.clientWidth, behavior: "auto" });
-setCurrent(start);
+// Artistic intro: Conway's Game of Life, seeded with the name drawn in 3x3 cells.
+// It starts paused, runs only while on screen, and wraps at the edges.
+(() => {
+  const canvas = document.querySelector(".life-canvas");
+  if (!canvas) return;
+  const playButton = document.querySelector('[data-life="play"]');
+  const resetButton = document.querySelector('[data-life="reset"]');
+  const genLabel = document.querySelector(".life-gen");
+  const context = canvas.getContext("2d");
+  const glyphs = {
+    o: [".....", ".....", ".###.", "#...#", "#...#", "#...#", ".###."],
+    r: [".....", ".....", "#.##.", "##..#", "#....", "#....", "#...."],
+    i: ["..#..", ".....", ".##..", "..#..", "..#..", "..#..", ".###."],
+    l: [".##..", "..#..", "..#..", "..#..", "..#..", "..#..", ".###."],
+    3: ["####.", "....#", "....#", ".###.", "....#", "....#", "####."],
+    5: ["#####", "#....", "####.", "....#", "....#", "#...#", ".###."],
+  };
+  const word = "oriol35";
+  const scale = 3;
+  const rows = 80;
+  const stepsPerSecond = 12;
+  let cols = 0;
+  let cells;
+  let next;
+  let trail;
+  let frame;
+  let pixels;
+  let palette;
+  let generation = 0;
+  let playing = false;
+  let visible = true;
+  let timer;
+
+  // Colours as little-endian RGBA words, read once from the world's tokens.
+  function colors() {
+    const style = getComputedStyle(canvas);
+    const word = (name) => {
+      const n = parseInt(style.getPropertyValue(name).trim().slice(1), 16);
+      return ((255 << 24) | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0;
+    };
+    return { ground: word("--surface"), live: word("--rose"), trail: word("--tint") };
+  }
+
+  function seed() {
+    cells = new Uint8Array(cols * rows);
+    next = new Uint8Array(cols * rows);
+    trail = new Uint8Array(cols * rows);
+    const glyphWidth = 6 * scale;
+    const left = Math.floor((cols - (word.length * glyphWidth - scale)) / 2);
+    const top = Math.floor((rows - 7 * scale) / 2);
+    [...word].forEach((letter, k) => {
+      glyphs[letter].forEach((line, y) => {
+        [...line].forEach((mark, x) => {
+          if (mark !== "#") return;
+          for (let a = 0; a < scale; a++) {
+            for (let b = 0; b < scale; b++) {
+              cells[(top + y * scale + a) * cols + left + k * glyphWidth + x * scale + b] = 1;
+            }
+          }
+        });
+      });
+    });
+    generation = 0;
+  }
+
+  // Next generation into the spare buffer, then swap: no allocation per step.
+  function step() {
+    for (let y = 0; y < rows; y++) {
+      const up = ((y + rows - 1) % rows) * cols;
+      const row = y * cols;
+      const down = ((y + 1) % rows) * cols;
+      for (let x = 0; x < cols; x++) {
+        const left = (x + cols - 1) % cols;
+        const right = (x + 1) % cols;
+        const sum = cells[up + left] + cells[up + x] + cells[up + right]
+          + cells[row + left] + cells[row + right]
+          + cells[down + left] + cells[down + x] + cells[down + right];
+        const i = row + x;
+        next[i] = sum === 3 || (cells[i] && sum === 2) ? 1 : 0;
+        if (cells[i]) trail[i] = 1;
+      }
+    }
+    [cells, next] = [next, cells];
+    generation++;
+  }
+
+  function draw() {
+    palette ??= colors();
+    for (let i = 0; i < cells.length; i++) {
+      pixels[i] = cells[i] ? palette.live : trail[i] ? palette.trail : palette.ground;
+    }
+    context.putImageData(frame, 0, 0);
+    genLabel.textContent = `gen ${String(generation).padStart(4, "0")}`;
+  }
+
+  function sync() {
+    clearInterval(timer);
+    if (playing && visible && root.dataset.world === "artistic") {
+      timer = setInterval(() => {
+        step();
+        draw();
+      }, 1000 / stepsPerSecond);
+    }
+  }
+
+  function setPlaying(value) {
+    playing = value;
+    playButton.setAttribute("aria-pressed", String(playing));
+    playButton.setAttribute("aria-label", playing ? "Pause" : "Play");
+    sync();
+  }
+
+  // One cell is 3 to 6 screen pixels, so the name always fits with some margin.
+  function layout() {
+    const width = canvas.parentElement.clientWidth;
+    const cell = Math.min(6, Math.max(2, Math.floor(width / 130)));
+    const nextCols = Math.ceil(width / cell);
+    canvas.style.height = `${rows * cell}px`;
+    if (nextCols === cols) return;
+    cols = nextCols;
+    canvas.width = cols;
+    canvas.height = rows;
+    frame = context.createImageData(cols, rows);
+    pixels = new Uint32Array(frame.data.buffer);
+    canvas.style.width = `${cols * cell}px`;
+    setPlaying(false);
+    seed();
+    draw();
+  }
+
+  playButton.addEventListener("click", () => setPlaying(!playing));
+  resetButton.addEventListener("click", () => {
+    setPlaying(false);
+    seed();
+    draw();
+  });
+
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    sync();
+  }).observe(canvas);
+
+  document.addEventListener("visibilitychange", () => {
+    visible = !document.hidden;
+    sync();
+  });
+
+  // Pause while another world is showing.
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-world"] });
+
+  let resizeFrame;
+  addEventListener("resize", () => {
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(layout);
+  });
+
+  layout();
+})();
+
+// Artistic: Pixel art slideshow. The strip snaps to one piece per slide and can
+// be swiped or scrolled sideways. The whole line under it is one target: a press
+// anywhere picks the nearest piece and dragging scrubs, so nobody has to aim at a
+// small square. Images are scaled by a whole number so their pixels stay square.
+(() => {
+  const section = document.querySelector(".pixel");
+  if (!section) return;
+  const strip = section.querySelector(".pixel-strip");
+  const images = [...strip.querySelectorAll(".pixel-image")];
+  const track = section.querySelector(".pixel-track");
+  const marks = [...track.querySelectorAll(".pixel-mark")];
+  const count = section.querySelector(".pixel-count");
+  const name = section.querySelector(".pixel-name");
+  const date = section.querySelector(".pixel-date");
+  const note = section.querySelector(".pixel-note");
+  const total = marks.length;
+  const pad = (n) => String(n).padStart(2, "0");
+  let index = -1;
+
+  // Each piece gets its own whole-number scale from its width and height
+  // attributes, so pieces of any size fit and nothing waits for an image to load.
+  let fitWidth = 0;
+  function fit() {
+    // Only a change of width needs this: re-running it mid-swipe would snap
+    // the strip back to the current piece.
+    if (strip.clientWidth === fitWidth) return;
+    fitWidth = strip.clientWidth;
+    const room = strip.clientWidth - 8;
+    images.forEach((image) => {
+      const w = Number(image.getAttribute("width")) || 32;
+      const h = Number(image.getAttribute("height")) || w;
+      const scale = Math.max(1, Math.floor(room / Math.max(w, h)));
+      image.style.width = `${w * scale}px`;
+      image.style.height = `${h * scale}px`;
+    });
+    strip.scrollLeft = Math.max(index, 0) * strip.clientWidth;
+  }
+
+  // Each piece owns an equal slice of the line; its mark sits in the middle.
+  // Squares shrink as slices get narrow, and turn into ticks below 14px.
+  function placeMarks() {
+    const slice = track.clientWidth / total;
+    track.style.setProperty("--mark", slice >= 26 ? "14px" : "8px");
+    track.classList.toggle("ticks", slice < 14);
+    marks.forEach((mark, i) => {
+      mark.style.left = `${((i + 0.5) / total) * 100}%`;
+    });
+  }
+
+  // Update the line and the details; scroll the strip unless it moved itself.
+  function show(next, fromStrip = false) {
+    const target = Math.max(0, Math.min(total - 1, next));
+    if (!fromStrip) strip.scrollLeft = target * strip.clientWidth;
+    if (target === index) return;
+    index = target;
+    const mark = marks[index];
+    marks.forEach((m) => m.removeAttribute("data-current"));
+    mark.setAttribute("data-current", "");
+    count.textContent = `${pad(index + 1)} / ${pad(total)}`;
+    name.textContent = mark.dataset.title;
+    date.textContent = mark.dataset.date;
+    note.textContent = mark.dataset.note;
+    note.scrollTop = 0;
+    track.setAttribute("aria-valuenow", String(index + 1));
+    track.setAttribute("aria-valuetext", `${mark.dataset.title}, ${mark.dataset.date}, ${index + 1} of ${total}`);
+  }
+
+  strip.addEventListener("scroll", () => {
+    show(Math.round(strip.scrollLeft / strip.clientWidth), true);
+  }, { passive: true });
+
+  function pieceAt(clientX) {
+    const box = track.getBoundingClientRect();
+    return Math.max(0, Math.min(total - 1, Math.floor(((clientX - box.left) / box.width) * total)));
+  }
+
+  function hover(i) {
+    marks.forEach((m, k) => m.toggleAttribute("data-hover", k === i));
+  }
+
+  let dragging = false;
+  // A long press on touch screens would open a menu (or offer to save the
+  // image) mid-glide, so touch presses get none. Mouse right-clicks still do.
+  let touching = false;
+  [track, strip].forEach((el) => {
+    el.addEventListener("pointerdown", (event) => (touching = event.pointerType !== "mouse"));
+    el.addEventListener("contextmenu", (event) => touching && event.preventDefault());
+  });
+  images.forEach((img) => (img.draggable = false));
+
+  track.addEventListener("pointerdown", (event) => {
+    dragging = true;
+    track.setPointerCapture(event.pointerId);
+    show(pieceAt(event.clientX));
+  });
+  track.addEventListener("pointermove", (event) => {
+    if (dragging) show(pieceAt(event.clientX));
+    if (event.pointerType === "mouse") hover(pieceAt(event.clientX));
+  });
+  track.addEventListener("pointerup", () => (dragging = false));
+  track.addEventListener("pointercancel", () => (dragging = false));
+  track.addEventListener("pointerleave", () => hover(-1));
+  track.addEventListener("keydown", (event) => {
+    const step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[event.key];
+    if (step) show(index + step);
+    else if (event.key === "Home") show(0);
+    else if (event.key === "End") show(total - 1);
+    else return;
+    event.preventDefault();
+  });
+
+  // The pieces are tiny (a few KB in all), but lazy loading would fetch each
+  // only as it slides in, so it would flash in empty. They wait until the
+  // section is near, then all load at once.
+  new IntersectionObserver((entries, observer) => {
+    if (!entries.some((entry) => entry.isIntersecting)) return;
+    images.forEach((image) => (image.loading = "eager"));
+    observer.disconnect();
+  }, { rootMargin: "100% 100%" }).observe(section);
+  // The counter, the slider range and its labels all follow the number of marks.
+  track.setAttribute("aria-valuemax", String(total));
+  show(0);
+
+  new ResizeObserver(() => {
+    fit();
+    placeMarks();
+  }).observe(section);
+})();
+
+// Artistic sections: a faint dithered value noise behind each section with a
+// .dither layer.
+document.querySelectorAll(".dither").forEach((layer) => {
+  const section = layer.parentElement;
+  // A faint dithered value noise behind the section. It is drawn only once the
+  // section is first on screen, and again only when its width changes. It fades
+  // out around anything marked data-flat so text sits on a clean ground. The
+  // result is kept as a small PNG so no canvas stays in memory.
+  const ground = section.querySelector(".dither");
+  const world = section.closest(".world");
+  const bayer = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+  const cell = 3;
+  let groundUrl;
+
+  function drawDither() {
+    const box = section.getBoundingClientRect();
+    if (!box.width) return;
+    const w = Math.ceil(box.width / cell);
+    const h = Math.ceil(box.height / cell);
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const context = canvas.getContext("2d");
+    const image = context.createImageData(w, h);
+    const out = new Uint32Array(image.data.buffer);
+    const n = parseInt(getComputedStyle(section).getPropertyValue("--tint").trim().slice(1), 16);
+    const ink = ((255 << 24) | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0;
+    // Panels (data-panel) are painted solid and break into pixels over 8 cells
+    // past their edges, so a box dissolves into the ground instead of a border.
+    // data-panel="name" paints with the section's --name colour (headings use
+    // --surface, a clean patch of the ground); a bare data-panel uses --panel-fill.
+    // data-panel-inside breaks up within the box instead, so its outer edge
+    // stays on the element's edge (keep 24px of padding clear). CSS can switch an element's
+    // panel or fade off for a layout with --panel-off: 1 or --flat-off: 1, and
+    // hidden elements are skipped.
+    const colour = (name) => {
+      const hex = getComputedStyle(section).getPropertyValue(`--${name}`).trim();
+      const m = hex ? parseInt(hex.slice(1), 16) : 0;
+      return ((255 << 24) | ((m & 255) << 16) | (m & 0xff00) | (m >> 16)) >>> 0;
+    };
+    const on = (el, off) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && getComputedStyle(el).getPropertyValue(off).trim() !== "1";
+    };
+    const panels = [...section.querySelectorAll("[data-panel]")].filter((el) => on(el, "--panel-off")).map((el) => {
+      const r = el.getBoundingClientRect();
+      // An inside panel is shrunk by its 8 cells, so the break-up ends at the
+      // element's edge. Cells count by their centres, within half a cell.
+      const inside = el.hasAttribute("data-panel-inside");
+      const near = inside ? 8 - 0.5 : 0;
+      const far = inside ? 8 + 0.5 : 0;
+      return [(r.left - box.left) / cell + near, (r.top - box.top) / cell + near, (r.right - box.left) / cell - far, (r.bottom - box.top) / cell - far, colour(el.dataset.panel || "panel-fill")];
+    });
+    const flat = [...section.querySelectorAll("[data-flat]")].filter((el) => on(el, "--flat-off")).map((el) => {
+      const r = el.getBoundingClientRect();
+      return [(r.left - box.left - 12) / cell, (r.top - box.top - 12) / cell, (r.right - box.left + 12) / cell, (r.bottom - box.top + 12) / cell];
+    });
+    // One noise field for the whole world: each section samples it at its own
+    // place on the page, so the pattern runs on through the gap between sections.
+    const offset = Math.round((box.top - world.getBoundingClientRect().top + world.scrollTop) / cell);
+    const hash = (ix, iy) => {
+      let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + 5;
+      n = Math.imul(n ^ (n >>> 13), 1274126177);
+      return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+    };
+    const grid = 14;
+    const smooth = (t) => t * t * (3 - 2 * t);
+    const fadeTop = section.hasAttribute("data-fade-top");
+    // Per-column noise terms are worked out once, and distances are compared
+    // squared, with a square root only inside the 40-cell fade: this runs once
+    // per section, but it should stay quick on slow phones too.
+    const colX0 = new Int32Array(w);
+    const colFx = new Float32Array(w);
+    for (let x = 0; x < w; x++) {
+      colX0[x] = Math.floor(x / grid);
+      colFx[x] = smooth(x / grid - colX0[x]);
+    }
+    const fadeSq = 40 * 40;
+    for (let y = 0; y < h; y++) {
+      const wy = y + offset;
+      const y0 = Math.floor(wy / grid);
+      const fy = smooth(wy / grid - y0);
+      // A section marked data-fade-top (the one under the hero) fades the
+      // pattern in over its first 48 cells, so the plain hero dithers into it.
+      const fadeIn = fadeTop ? smooth(Math.min(1, y / 48)) : 1;
+      const rowPanels = panels.filter(([, t, , b]) => y > t - 8 && y < b + 8);
+      const rowFlat = flat.filter(([, t, , b]) => y > t - 40 && y < b + 40);
+      const bayerRow = bayer[y % 4];
+      const inkRow = bayer[wy % 4];
+      for (let x = 0; x < w; x++) {
+        let edge = Infinity;
+        let paper = 0;
+        for (const [l, t, r, b, c] of rowPanels) {
+          const e = Math.max(l - x, x - r, t - y, y - b);
+          if (e < edge) {
+            edge = e;
+            paper = c;
+          }
+        }
+        if (edge <= 0 || (edge < 8 && bayerRow[x % 4] / 16 < 1 - edge / 8)) {
+          out[y * w + x] = paper;
+          continue;
+        }
+        let nearSq = fadeSq;
+        for (const [l, t, r, b] of rowFlat) {
+          const dx = Math.max(l - x, 0, x - r);
+          const dy = Math.max(t - y, 0, y - b);
+          nearSq = Math.min(nearSq, dx * dx + dy * dy);
+        }
+        if (nearSq < 1) continue;
+        const x0 = colX0[x];
+        const fx = colFx[x];
+        const top = hash(x0, y0) * (1 - fx) + hash(x0 + 1, y0) * fx;
+        const bottom = hash(x0, y0 + 1) * (1 - fx) + hash(x0 + 1, y0 + 1) * fx;
+        const fade = nearSq < fadeSq ? Math.sqrt(nearSq) / 40 : 1;
+        const density = (top * (1 - fy) + bottom * fy) * 0.6 * fade * fadeIn;
+        if (inkRow[x % 4] / 16 < density) out[y * w + x] = ink;
+      }
+    }
+    context.putImageData(image, 0, 0);
+    canvas.toBlob((blob) => {
+      if (groundUrl) URL.revokeObjectURL(groundUrl);
+      groundUrl = URL.createObjectURL(blob);
+      ground.style.backgroundImage = `url(${groundUrl})`;
+    });
+  }
+
+  let drawnSize = "";
+  let seen = false;
+  function refreshGround() {
+    // Height counts too: a panel can move when the section only gets taller
+    // or shorter (the pixel art viewer follows the screen's height).
+    const size = `${section.clientWidth}x${section.clientHeight}`;
+    if (!seen || size === drawnSize) return;
+    drawnSize = size;
+    drawDither();
+  }
+
+  // Off-screen worlds can still count as intersecting, so check the real box
+  // and the active world as well.
+  function checkSeen() {
+    if (seen || root.dataset.world !== world.dataset.world) return;
+    const box = section.getBoundingClientRect();
+    if (box.bottom <= 0 || box.top >= innerHeight || box.right <= 0 || box.left >= innerWidth) return;
+    seen = true;
+    refreshGround();
+  }
+  new IntersectionObserver(checkSeen).observe(section);
+  rail.addEventListener("scroll", checkSeen, { passive: true });
+  world.addEventListener("scroll", checkSeen, { passive: true });
+
+  new ResizeObserver(refreshGround).observe(section);
+  // An inside panel is lined up with something (the pixel art rectangle with
+  // the picture), and it can move without the section changing size, so a
+  // change to one redraws the ground.
+  const hard = new ResizeObserver(() => {
+    drawnSize = "";
+    refreshGround();
+  });
+  section.querySelectorAll("[data-panel-inside]").forEach((el) => hard.observe(el));
+});
