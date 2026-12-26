@@ -1026,7 +1026,22 @@ document.querySelectorAll(".dither").forEach((layer) => {
     const $ = (selector) => root.querySelector(selector);
     $(".reading-tag").textContent = `${reading ? "Reading now" : "Read"} · ${String(k + 1).padStart(2, "0")} / ${String(books.length).padStart(2, "0")}`;
     $(".reading-name").textContent = book.title;
-    $(".reading-author").textContent = book.author;
+    // The author links to their Wikipedia page when the book has one.
+    const author = $(".reading-author");
+    if (book.authorLink) {
+      const a = document.createElement("a");
+      a.href = book.authorLink;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = book.author;
+      const arrow = document.createElement("span");
+      arrow.setAttribute("aria-hidden", "true");
+      arrow.textContent = "\u00a0↗";
+      a.append(arrow);
+      author.replaceChildren(a);
+    } else {
+      author.textContent = book.author;
+    }
     $(".reading-progress").hidden = !reading;
     if (reading) {
       const meter = $(".reading-bar");
@@ -1052,9 +1067,8 @@ document.querySelectorAll(".dither").forEach((layer) => {
   // Books differ in what the card shows (only the current one has a progress
   // bar, and titles and notes wrap to different lengths), so the card keeps
   // the height of its tallest book: picking another never moves the shelf.
-  // The card is only as wide as what it holds, so each book is measured in a
-  // hidden copy at its own width, up to the room the panel has; again when
-  // that room changes and once the fonts are in.
+  // Each book is measured in a hidden copy at the card's width (the full room
+  // inside the panel); again when that room changes and once the fonts are in.
   const panel = card.parentElement;
   const inner = panel.parentElement;
   let fitRoom = 0;
@@ -1067,7 +1081,7 @@ document.querySelectorAll(".dither").forEach((layer) => {
     copy.removeAttribute("aria-live");
     copy.setAttribute("aria-hidden", "true");
     copy.querySelector(".reading-cover").removeAttribute("src");
-    copy.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;width:max-content;max-width:${room}px;min-height:0`;
+    copy.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;width:${room}px;min-height:0`;
     panel.append(copy);
     let tallest = 0;
     books.forEach((b, k) => {
@@ -1138,6 +1152,7 @@ document.querySelectorAll(".dither").forEach((layer) => {
 
   let leaves = [];
   let size = [0, 0];
+  let panelCells = null; // the panel's solid part, in cells: leaves pass behind it
   // Drawn straight into the ground canvas, one pixel per 3px cell: no image to
   // encode, so a redraw keeps up with a resize.
   function drawGround() {
@@ -1233,6 +1248,26 @@ document.querySelectorAll(".dither").forEach((layer) => {
         if (v) out[y * w + x] = v;
       }
     }
+    // The heading and card sit on a lighter panel painted into the ground,
+    // like the pixel art box: solid inside, breaking into pixels over its
+    // outer 8 cells (24px, inside its padding), so it dissolves into the ivy.
+    const sectionBox = section.getBoundingClientRect();
+    const panelBox = panel.getBoundingClientRect();
+    panelCells = null;
+    if (panelBox.width) {
+      const fill = word("#fffaf6");
+      const pl = (panelBox.left - sectionBox.left) / cell;
+      const pr = (panelBox.right - sectionBox.left) / cell;
+      const pt = (panelBox.top - sectionBox.top) / cell;
+      const pb = (panelBox.bottom - sectionBox.top) / cell;
+      panelCells = [pl + 8, pt + 8, pr - pl - 16, pb - pt - 16];
+      for (let y = Math.max(0, Math.floor(pt)); y < Math.min(h, Math.ceil(pb)); y++) {
+        for (let x = Math.max(0, Math.floor(pl)); x < Math.min(w, Math.ceil(pr)); x++) {
+          const e = Math.min(x + 0.5 - pl, pr - x - 0.5, y + 0.5 - pt, pb - y - 0.5);
+          if (e >= 8 || (e > 0 && bayer[y % 4][x % 4] / 16 < e / 8)) out[y * w + x] = fill;
+        }
+      }
+    }
     context.putImageData(image, 0, 0);
 
     leavesCanvas.width = w;
@@ -1251,6 +1286,13 @@ document.querySelectorAll(".dither").forEach((layer) => {
   function drawLeaves() {
     const context = leavesCanvas.getContext("2d");
     context.clearRect(0, 0, leavesCanvas.width, leavesCanvas.height);
+    context.save();
+    if (panelCells) {
+      context.beginPath();
+      context.rect(0, 0, leavesCanvas.width, leavesCanvas.height);
+      context.rect(...panelCells);
+      context.clip("evenodd");
+    }
     for (const leaf of leaves) {
       const ox = Math.round(leaf.x + Math.sin(leaf.phase) * 3);
       const oy = Math.round(leaf.y);
@@ -1262,6 +1304,7 @@ document.querySelectorAll(".dither").forEach((layer) => {
         }),
       );
     }
+    context.restore();
   }
 
   // The snail: one 3px step about every 400ms, turning at each end.
@@ -1362,19 +1405,28 @@ document.querySelectorAll(".dither").forEach((layer) => {
   document.addEventListener("visibilitychange", check);
   still.addEventListener("change", check);
 
+  // Redraws at most once a frame, and only on screen (check() catches up later).
   let groundQueued = false;
-  new ResizeObserver(() => {
-    placeTrack();
-    snailX = Math.min(snailX, Math.max(0, track.clientWidth - 54));
-    snail.style.left = `${snailX}px`;
-    // At most once a frame, and only on screen (check() catches up later).
+  function queueGround() {
     if (!seen || groundQueued) return;
     groundQueued = true;
     requestAnimationFrame(() => {
       groundQueued = false;
       if (onScreen()) drawGround();
     });
+  }
+  new ResizeObserver(() => {
+    placeTrack();
+    snailX = Math.min(snailX, Math.max(0, track.clientWidth - 54));
+    snail.style.left = `${snailX}px`;
+    queueGround();
   }).observe(section);
+  // The panel is painted into the ground, so a taller or shorter one (once the
+  // fonts are in, say) redraws the ground even at the same size.
+  new ResizeObserver(() => {
+    size = [0, 0];
+    queueGround();
+  }).observe(panel);
 
   // Spine colours. Each book gets its own colour from a walk along a small base
   // palette: its position steps by the golden ratio, so every new book lands

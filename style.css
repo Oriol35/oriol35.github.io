@@ -2133,16 +2133,16 @@ a.contact-link:focus-visible {
   margin: 0 auto;
 }
 
-/* The heading and the book card share one plain rectangle of the ground over
-   the ivy, only as wide as what it holds. */
+/* The heading and the book card share one panel across the full content
+   width. It has no fill of its own: the ground script paints it, lighter and
+   breaking into pixels over its outer 24px, so it dissolves into the ivy. */
 .reading-panel {
   display: flex;
   flex-direction: column;
-  align-self: flex-start;
+  align-self: stretch;
   gap: 36px;
   max-width: 100%;
   padding: 32px 36px;
-  background: var(--reading-ground);
 }
 
 .reading-head {
@@ -2209,6 +2209,22 @@ a.contact-link:focus-visible {
   font: italic 16px var(--reading-serif);
 }
 
+/* An author's name links to their Wikipedia page, like the Open Library link. */
+.reading-author a {
+  margin: 0 -3px;
+  padding: 0 3px;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--reading-line);
+  text-underline-offset: 3px;
+}
+
+.reading-author a:hover,
+.reading-author a:focus-visible {
+  color: var(--reading-text);
+  background: var(--reading-line);
+}
+
 .reading-progress {
   display: flex;
   flex-wrap: wrap;
@@ -2240,7 +2256,7 @@ a.contact-link:focus-visible {
 }
 
 .reading-details .reading-note {
-  max-width: 60ch;
+  max-width: none;
   margin-top: 4px;
   color: var(--reading-muted);
   font-size: 15px;
@@ -2477,7 +2493,7 @@ a.contact-link:focus-visible {
 
   .reading-panel {
     gap: 24px;
-    padding: 20px;
+    padding: 24px;
   }
 
   .reading-title {
