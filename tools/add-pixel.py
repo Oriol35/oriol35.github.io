@@ -15,7 +15,9 @@ index.html (and copies the image into assets/pixel/) once you say yes.
 - Note: Enter leaves a placeholder ("TODO: ...") to fill in later in
   index.html; the script prints the line it is on.
 
-The image is copied as assets/pixel/<title>.png (lowercase, no accents).
+The image is copied as assets/pixel/<title>.png (lowercase, no accents) and
+shrunk without changing a pixel. The line under the slideshow shows the years of
+the first and last pieces by itself.
 """
 
 import datetime
@@ -36,7 +38,7 @@ sys.dont_write_bytecode = True  # no __pycache__ folder next to the tools
 _spec = importlib.util.spec_from_file_location("add_book", Path(__file__).with_name("add-book.py"))
 book_tool = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(book_tool)
-ask, yes, slug = book_tool.ask, book_tool.yes, book_tool.slug
+ask, yes, slug, shrink = book_tool.ask, book_tool.yes, book_tool.slug, book_tool.shrink
 
 SLIDE = re.compile(r'^(?P<indent>[ \t]*)<div class="pixel-slide">.*</div>$', re.M)
 MARK = re.compile(r'^(?P<indent>[ \t]*)<span class="pixel-mark"[^\n]*</span>$', re.M)
@@ -183,8 +185,8 @@ def main():
     width, height = png_size(image)
     print(f"Picked {image.name}: {width} x {height} px.")
     if max(width, height) > 256 and not yes(
-            "  That is big for pixel art: the page never shrinks a piece, so it would overflow "
-            "the viewer. Use it anyway?", default=False):
+            "  That is big for pixel art: the page scales every piece to fit the frame, so a "
+            "piece this size is shrunk and its pixels no longer show. Use it anyway?", default=False):
         sys.exit("Nothing changed.")
 
     default_title = re.sub(r"[-_]+", " ", image.stem).strip().capitalize()
@@ -249,6 +251,7 @@ def main():
     PIECES.mkdir(parents=True, exist_ok=True)
     if image.resolve() != target.resolve():
         shutil.copyfile(image, target)
+    shrink(target)
     INDEX.write_text(text, encoding="utf-8")
     line_no = text[:text.index(mark)].count("\n") + 1
     if note == PLACEHOLDER:

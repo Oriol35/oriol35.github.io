@@ -13,11 +13,12 @@ index.html (and copies the cover into assets/reading/) once you say yes.
 - Update progress: asks for the page you are on now.
 
 The cover must be a 32x48 PNG. It is copied as assets/reading/<title>.png
-(lowercase, no accents), and the spine colour is read from its spine strip
+(lowercase, no accents) and shrunk without changing a pixel, and the spine colour is read from its spine strip
 (the three columns on its left edge); you can type another one.
 """
 
 import html
+import importlib.util
 import re
 import shutil
 import struct
@@ -32,6 +33,16 @@ INDEX = ROOT / "index.html"
 COVERS = ROOT / "assets" / "reading"
 BOOK_LINE = re.compile(r'^(?P<indent>[ \t]*)<button class="book"[^\n]*</button>$', re.M)
 ORDER = ["title", "author", "author-link", "cover", "colour", "link", "page", "pages", "note"]
+
+
+def shrink(path):
+    """Shrinks a copied image with tools/shrink-png.py (same pixels, fewer bytes)."""
+    spec = importlib.util.spec_from_file_location("shrink_png", Path(__file__).with_name("shrink-png.py"))
+    tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool)
+    before, after = tool.shrink(path)
+    if after < before:
+        print(f"  Shrunk {path.name}: {before} -> {after} bytes, same pixels.")
 
 
 def ask(prompt, default=None, required=True):
@@ -258,6 +269,7 @@ def main():
     COVERS.mkdir(parents=True, exist_ok=True)
     if source.resolve() != target.resolve():
         shutil.copyfile(source, target)
+    shrink(target)
     for match, replacement in sorted(edits, key=lambda e: e[0].start(), reverse=True):
         text = text[:match.start()] + replacement + text[match.end():]
     INDEX.write_text(text, encoding="utf-8")

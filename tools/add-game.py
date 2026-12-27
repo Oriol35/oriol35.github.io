@@ -9,7 +9,8 @@ does not matter: the page sorts the list A to Z and counts it by itself.
 
 The icon must be a 16x16 PNG in one colour on a transparent background: the
 page uses only its shape and paints it in the row's colour (orange for indie
-games). It is copied as assets/games/<title>.png (lowercase, no accents).
+games). It is copied as assets/games/<title>.png (lowercase, no accents) and
+shrunk without changing a pixel.
 """
 
 import html
@@ -31,6 +32,7 @@ book_tool = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(book_tool)
 ask, ask_number, yes, slug, local_path, read_png = (book_tool.ask, book_tool.ask_number, book_tool.yes,
                                                     book_tool.slug, book_tool.local_path, book_tool.read_png)
+shrink = book_tool.shrink
 
 LIST = re.compile(r'(<ul class="games-list"[^>]*>)(?P<items>.*?)(?P<indent>[ \t]*)</ul>', re.S)
 
@@ -129,6 +131,7 @@ def main():
         ICONS.mkdir(parents=True, exist_ok=True)
         if source.resolve() != target.resolve():
             shutil.copyfile(source, target)
+        shrink(target)
     at = found.start("indent")
     INDEX.write_text(text[:at] + new + "\n" + text[at:], encoding="utf-8")
     print("Done. Reload the page to see it, then commit index.html and the icon.")

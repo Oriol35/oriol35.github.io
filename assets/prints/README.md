@@ -31,7 +31,8 @@ poster to live model is seamless.
    dates, `data-polygons`, `data-ramp` (four colours, dark to light), `--hue` (the second
    colour) and `data-view` (starting turn and tilt).
 3. Serve the site locally, open `/tools/print-posters.html` and save the four images it
-   shows for the new model into this folder.
+   shows for the new model into this folder. Then shrink them (same pixels, about a
+   quarter of the size): `python3 tools/shrink-png.py assets/prints/name-*.png`.
 
 The image addresses in `index.html` end in a version tag, such as `?v=2`. When you
 re-render stills that already exist (a new zoom, new colours), raise the number on every
