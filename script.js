@@ -1045,8 +1045,8 @@ document.querySelectorAll(".dither").forEach((layer) => {
 })();
 
 // Artistic: Reading. The ground (a slow dither in from the peach above, and
-// quiet pixel ivy with roses on both sides) is drawn once the section is first
-// on screen, kept as a PNG, and redrawn only when the section changes size.
+// quiet pixel ivy with roses on both sides) is drawn into a canvas once the
+// section is first on screen, and redrawn only when its size changes.
 // Leaves drift and the snail crawls only while the section is on screen.
 (() => {
   const section = document.querySelector(".reading");
@@ -1056,6 +1056,29 @@ document.querySelectorAll(".dither").forEach((layer) => {
   const leavesCanvas = section.querySelector(".reading-leaves");
   const shelves = section.querySelector(".reading-shelves");
   const books = [...shelves.querySelectorAll(".book")];
+  // Each book's line in the HTML holds only its own facts. The first book is
+  // the one being read when it has data-page and data-pages: it gets the
+  // ribbon and the progress bar. Every other book counts as read, so starting
+  // a new book is just putting its line first. Titles on the spines and the
+  // labels are made here too.
+  const isCurrent = (k) => k === 0 && books[0].dataset.page != null && books[0].dataset.pages != null;
+  books.forEach((b, k) => {
+    const { title, author } = b.dataset;
+    if (!b.querySelector(".book-title")) {
+      const spine = document.createElement("span");
+      spine.className = "book-title";
+      spine.textContent = title;
+      b.prepend(spine);
+    }
+    b.querySelector(".book-ribbon")?.remove();
+    if (isCurrent(k)) {
+      const ribbon = document.createElement("span");
+      ribbon.className = "book-ribbon";
+      ribbon.setAttribute("aria-hidden", "true");
+      b.append(ribbon);
+    }
+    b.setAttribute("aria-label", `${title} by ${author}${isCurrent(k) ? ", reading now" : ""}`);
+  });
   const cover = section.querySelector(".reading-cover");
   const track = section.querySelector(".reading-snail-track");
   const snail = track.querySelector(".reading-snail");
@@ -1073,7 +1096,7 @@ document.querySelectorAll(".dither").forEach((layer) => {
   // Writes book k into a card (the live one, or the measuring copy below).
   function fill(root, k) {
     const book = books[k].dataset;
-    const reading = book.page != null;
+    const reading = isCurrent(k);
     const $ = (selector) => root.querySelector(selector);
     $(".reading-tag").textContent = `${reading ? "Reading now" : "Read"} · ${String(k + 1).padStart(2, "0")} / ${String(books.length).padStart(2, "0")}`;
     $(".reading-name").textContent = book.title;
@@ -1104,7 +1127,7 @@ document.querySelectorAll(".dither").forEach((layer) => {
       $(".reading-pages").textContent = `${book.page} / ${book.pages} · ${percent}%`;
     }
     // A book without a note shows no empty line for it.
-    $(".reading-note").textContent = book.note ?? "";
+    $(".reading-note").replaceChildren(...richText(book.note ?? ""));
     $(".reading-note").hidden = !book.note;
     $(".reading-link").href = book.link;
   }
@@ -1397,7 +1420,7 @@ document.querySelectorAll(".dither").forEach((layer) => {
     "Is the next one about snails?",
     "Lots of room space. Not for long tho...",
     "I'm a slow reader, apparently.",
-    () => `Page ${books[0].dataset.page ?? "…"}? I'm faster.`,
+    () => `Page ${books[0].dataset.page ?? "…"}? I'm faster than that.`,
     "Dust? Never heard of it.",
     "Keep reading, I'll wait here.",
   ];
@@ -1417,11 +1440,14 @@ document.querySelectorAll(".dither").forEach((layer) => {
     status.textContent = text;
     let shown = still.matches ? text.length : 0;
     typed.textContent = text.slice(0, shown);
+    bubble.style.width = "";
     bubble.hidden = false;
+    // Whole 3px pixels wide, like the snail.
+    bubble.style.width = `${Math.ceil(bubble.offsetWidth / 3) * 3}px`;
     // The bubble opens to the right of the snail unless that would run past the
     // shelf; then it opens to the left. Measured with the full line in place.
     const room = shelves.getBoundingClientRect().right - snail.getBoundingClientRect().left;
-    snail.dataset.side = bubble.offsetWidth > room ? "right" : "left";
+    snail.dataset.side = bubble.offsetWidth + 6 > room ? "right" : "left"; // + its 3px outline
     snail.dataset.talk = "";
     clearInterval(typing);
     if (!still.matches) {

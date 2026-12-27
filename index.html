@@ -341,24 +341,21 @@
             </div>
           </div>
           <!--
-            Bookshelf, newest first. The first book is the one you are reading now; the card
-            is filled from it when the page loads, so a progress update is just its data-page.
-            To add a book, copy a button and fill in:
-            - data-title, data-author and aria-label ("Title by Author").
-            - data-page and data-pages only on the book you are reading now: it gets the
-              progress bar, and add <span class="book-ribbon" aria-hidden="true"></span> to it.
-            - data-cover: its own 32x48 PNG in assets/reading/, named after the book
-              (the-hobbit.png; see the README there).
-            - data-link: the book's Open Library page. data-note: one line.
-            - data-author-link: the author's Wikipedia page (the name in the card links there).
-            Spine colours and heights are made by the script, all different. To choose a
-            spine colour yourself, add data-colour="#rrggbb" (its title stays readable).
-            Books wrap onto new shelves by themselves; the snail always takes the free end.
+            Bookshelf, newest first. The easy way to add a book or update your page:
+              python3 tools/add-book.py
+            By hand, one line per book:
+            - data-title, data-author; data-author-link (Wikipedia) and data-link (Open Library).
+            - data-cover: its own 32x48 PNG in assets/reading/, named after the book.
+            - data-colour: the spine colour (the cover's spine strip). Leave it out for an
+              automatic one. data-note: optional, can use **bold** and [text](https://…).
+            - The book you are reading now goes first, with data-page and data-pages: it gets
+              the ribbon and the progress bar. Starting a new book is putting its line first;
+              the one before becomes "read" by itself.
           -->
           <div class="reading-shelves" role="group" aria-label="Bookshelf, newest first">
-            <button class="book" type="button" aria-pressed="true" tabindex="0" aria-label="El pensador intruso by Jorge Wagensberg, reading now" data-title="El pensador intruso" data-colour="#696a6a" data-author="Jorge Wagensberg" data-author-link="https://en.wikipedia.org/wiki/Jorge_Wagensberg" data-page="125" data-pages="317" data-cover="assets/reading/el-pensador-intruso.png" data-link="https://openlibrary.org/works/OL20146945W/El_pensador_intruso_el_espiritu_interdisciplinario_en_el_mapa_del_conocimiento?edition=key%3A/books/OL27326625M" data-note="I got this book recommended by a colleague. Makes a lot of reflections on the current state of knowledge institutions, mostly science-based."><span class="book-title">El pensador intruso</span><span class="book-ribbon" aria-hidden="true"></span></button>
-            <button class="book" type="button" aria-pressed="false" tabindex="-1" aria-label="1984 by George Orwell" data-title="1984" data-colour="#6e343c" data-author="George Orwell" data-author-link="https://en.wikipedia.org/wiki/George_Orwell" data-cover="assets/reading/1984.png" data-link="https://openlibrary.org/works/OL17785515W/George_Orwell_1984?edition=key%3A/books/OL26374865M" data-note=""><span class="book-title">1984</span></button>
-            <button class="book" type="button" aria-pressed="false" tabindex="-1" aria-label="El señor de los anillos by J. R. R. Tolkien" data-title="El señor de los anillos" data-colour="#8b6a2c" data-author="J. R. R. Tolkien" data-author-link="https://en.wikipedia.org/wiki/J._R._R._Tolkien" data-cover="assets/reading/el-senor-de-los-anillos.png" data-link="https://openlibrary.org/works/OL27448W/The_Lord_of_the_Rings?edition=key%3A/books/OL47432916M" data-note=""><span class="book-title">El señor de los anillos</span></button>
+            <button class="book" type="button" data-title="El pensador intruso" data-author="Jorge Wagensberg" data-author-link="https://en.wikipedia.org/wiki/Jorge_Wagensberg" data-cover="assets/reading/el-pensador-intruso.png" data-colour="#696a6a" data-link="https://openlibrary.org/works/OL20146945W/El_pensador_intruso_el_espiritu_interdisciplinario_en_el_mapa_del_conocimiento?edition=key%3A/books/OL27326625M" data-page="141" data-pages="317" data-note="I got this book recommended by a colleague. Makes a lot of reflections on the current state of knowledge institutions, mostly science-based."></button>
+            <button class="book" type="button" data-title="1984" data-author="George Orwell" data-author-link="https://en.wikipedia.org/wiki/George_Orwell" data-cover="assets/reading/1984.png" data-colour="#6e343c" data-link="https://openlibrary.org/works/OL17785515W/George_Orwell_1984?edition=key%3A/books/OL26374865M" data-note="Read it expecting a dated dystopia and found something uncomfortably close to today. **Newspeak** stuck with me."></button>
+            <button class="book" type="button" data-title="El señor de los anillos" data-author="J. R. R. Tolkien" data-author-link="https://en.wikipedia.org/wiki/J._R._R._Tolkien" data-cover="assets/reading/el-senor-de-los-anillos.png" data-colour="#8b6a2c" data-link="https://openlibrary.org/works/OL27448W/The_Lord_of_the_Rings?edition=key%3A/books/OL47432916M" data-note="Probably the best fantasy universe of the last century, and well worth reading."></button>
             <div class="reading-snail-track">
               <button class="reading-snail" type="button" tabindex="-1" aria-label="A snail on the shelf">
                 <span class="snail-sprite" aria-hidden="true"></span>
