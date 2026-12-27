@@ -482,7 +482,7 @@ document.querySelectorAll(".pixel-lead, .games-lead, .prints-lead, .reading-lead
 // Artistic: Pixel art slideshow. The strip snaps to one piece per slide and can
 // be swiped or scrolled sideways. The whole line under it is one target: a press
 // anywhere picks the nearest piece and dragging scrubs, so nobody has to aim at a
-// small square. Images are scaled by a whole number so their pixels stay square.
+// small square. Every piece is scaled to fill the frame, whatever its size.
 (() => {
   const section = document.querySelector(".pixel");
   if (!section) return;
@@ -499,8 +499,11 @@ document.querySelectorAll(".pixel-lead, .games-lead, .prints-lead, .reading-lead
   const pad = (n) => String(n).padStart(2, "0");
   let index = -1;
 
-  // Each piece gets its own whole-number scale from its width and height
-  // attributes, so pieces of any size fit and nothing waits for an image to load.
+  // Every piece fills the frame the same way, whatever its size, from its
+  // width and height attributes, so nothing waits for an image to load. A
+  // whole-number scale would leave a wider margin around some sizes (a 64px
+  // piece in a 552px frame would stop at 8x, 512px); at these sizes a pixel is
+  // several screen pixels wide, so the slightly uneven blocks do not show.
   let fitWidth = 0;
   function fit() {
     // Only a change of width needs this: re-running it mid-swipe would snap
@@ -511,9 +514,9 @@ document.querySelectorAll(".pixel-lead, .games-lead, .prints-lead, .reading-lead
     images.forEach((image) => {
       const w = Number(image.getAttribute("width")) || 32;
       const h = Number(image.getAttribute("height")) || w;
-      const scale = Math.max(1, Math.floor(room / Math.max(w, h)));
-      image.style.width = `${w * scale}px`;
-      image.style.height = `${h * scale}px`;
+      const scale = room / Math.max(w, h);
+      image.style.width = `${Math.round(w * scale)}px`;
+      image.style.height = `${Math.round(h * scale)}px`;
     });
     strip.scrollLeft = Math.max(index, 0) * strip.clientWidth;
   }

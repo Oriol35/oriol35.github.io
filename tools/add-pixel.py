@@ -9,7 +9,7 @@ goes (before or after any piece), shows what it will write and only changes
 index.html (and copies the image into assets/pixel/) once you say yes.
 
 - Size: read from the PNG itself, any size works (the page scales each piece
-  by a whole number on its own).
+  to fill the frame on its own).
 - Date: the month the file was last saved. You can type another month, or the
   path of another file to take its date (an older copy, an .ase file...).
 - Note: Enter leaves a placeholder ("TODO: ...") to fill in later in

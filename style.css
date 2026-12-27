@@ -1683,7 +1683,7 @@ a.contact-link:focus-visible {
 
 /* Desktop: the viewer on the left with the line under it, the heading and the
    details on the right, so the whole section fits on one screen. The viewer
-   shrinks on short screens (the script keeps the pixel scale a whole number). */
+   shrinks on short screens (the script makes every piece fill it). */
 @media (min-width: 761px) {
   .pixel {
     /* Shrinks with the screen's height, and with its width so the text
