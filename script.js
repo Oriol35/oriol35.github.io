@@ -556,7 +556,23 @@ later(() => {
     marks.forEach((mark, i) => {
       mark.style.left = `${((i + 0.5) / total) * 100}%`;
     });
+    years.forEach(([label, mark]) => (label.style.left = mark.style.left));
   }
+
+  // The year of the first and the last piece, under their marks, so the line
+  // reads as a timeline (one label when they share a year).
+  const yearOf = (mark) => (mark.dataset.date ?? "").match(/\d{4}/)?.[0] ?? "";
+  const ends = [marks[0], marks[total - 1]];
+  const years = ends
+    .filter((mark, k) => yearOf(mark) && (k === 0 || yearOf(mark) !== yearOf(ends[0])))
+    .map((mark) => {
+      const label = document.createElement("span");
+      label.className = "pixel-year";
+      label.setAttribute("aria-hidden", "true");
+      label.textContent = yearOf(mark);
+      track.append(label);
+      return [label, mark];
+    });
 
   // Update the line and the details; scroll the strip unless it moved itself.
   function show(next, fromStrip = false) {
@@ -823,7 +839,7 @@ document.querySelectorAll(".dither").forEach((layer) => later(() => {
 
 // Artistic: Games I enjoyed playing. Entries can be added in any order: the list
 // sorts itself A to Z (ignoring a leading "The") and counts itself. With a mouse it
-// scrolls in a box that cuts its last visible row in half, so it is clear that it
+// scrolls in a box that cuts its fourth row in half, so it is clear that it
 // scrolls. On phones and touch screens a box like that would catch every swipe, so
 // the list is part of the page there, and a long one folds behind a button.
 later(() => {
@@ -839,7 +855,8 @@ later(() => {
 
   // Same query as the open list in the stylesheet.
   const open = matchMedia("(max-width: 760px), (hover: none) and (pointer: coarse)");
-  const rows = 4;
+  // Three games show at once in the box, and half of the fourth.
+  const rows = 3;
   const folded = 5;
 
   function cut() {

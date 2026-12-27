@@ -1563,6 +1563,16 @@ a.contact-link:focus-visible {
   outline-offset: 3px;
 }
 
+/* The first and last years, under their marks. */
+.pixel-year {
+  position: absolute;
+  top: calc(50% + 12px);
+  color: var(--muted);
+  font: 12px/14px var(--font-label);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
 /* Too many pieces for squares: thin ticks instead. */
 .pixel-track.ticks .pixel-mark {
   width: 1px;
@@ -1620,14 +1630,16 @@ a.contact-link:focus-visible {
   color: var(--indie);
 }
 
+/* The scrollbar sits in the box's right margin, so the rows still line up with
+   the bar above. At either end of the list the wheel goes on to the page. */
 .games-list {
-  margin: 0;
-  padding: 0;
+  margin: 0 -24px 0 0;
+  /* 24px less the thin scrollbar's 10px. */
+  padding: 0 14px 0 0;
   list-style: none;
   overflow-x: hidden;
   overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-color: var(--rose) transparent;
+  scrollbar-color: color-mix(in srgb, var(--rose) 45%, transparent) transparent;
   scrollbar-width: thin;
 }
 
@@ -1646,6 +1658,8 @@ a.contact-link:focus-visible {
 /* Phones and touch screens: no box, the list scrolls with the page. */
 @media (max-width: 760px), (hover: none) and (pointer: coarse) {
   .games-list {
+    margin-right: 0;
+    padding-right: 0;
     overflow: visible;
   }
 
@@ -1660,7 +1674,9 @@ a.contact-link:focus-visible {
 
 .game {
   display: grid;
-  grid-template-columns: 48px minmax(0, 440px) minmax(0, 1fr);
+  /* The quote gets twice the title's width; a long title takes two lines,
+     which is about as tall as the quote beside it. */
+  grid-template-columns: 48px minmax(0, 1fr) minmax(0, 2fr);
   gap: 28px;
   align-items: start;
   padding: 22px 0;
@@ -1911,6 +1927,43 @@ a.contact-link:focus-visible {
 
   .pixel-nav {
     grid-column: 1;
+    grid-row: 3;
+  }
+}
+
+/* Narrower desktop windows: beside the picture there is no room for both the
+   heading and the details, so the heading goes on top, on its own patch of the
+   ground, and the rectangle beside the picture holds only the details. */
+@media (min-width: 761px) and (max-width: 1180px) {
+  .pixel {
+    --viewer: clamp(300px, min(100svh - 420px, 100vw - 540px), 560px);
+    --pixel-pad: clamp(24px, 5vw - 16px, 32px);
+  }
+
+  .pixel-inner {
+    grid-template-rows: auto auto auto;
+    gap: 16px clamp(24px, 5vw - 12px, 40px);
+  }
+
+  .pixel-head {
+    --panel-off: 0;
+    --flat-off: 0;
+    grid-column: 1 / -1;
+    margin: -16px -20px 0;
+    padding: 16px 20px;
+  }
+
+  .pixel-card,
+  .pixel-viewer,
+  .pixel-info {
+    grid-row: 2;
+  }
+
+  .pixel-info {
+    margin-top: var(--pixel-pad);
+  }
+
+  .pixel-nav {
     grid-row: 3;
   }
 }
@@ -2913,11 +2966,11 @@ a.contact-link:focus-visible {
   }
 
   /* The picture gives up size on short screens, so that it, its line and a
-     five-line note fit between the top and bottom bars together: 370px is
+     five-line note fit between the top and bottom bars together: 386px is
      the two bars (113px) and everything under the picture. */
   .pixel-viewer {
     order: 1;
-    width: min(560px, 100%, max(220px, 100svh - 370px));
+    width: min(560px, 100%, max(220px, 100svh - 386px));
   }
 
   .pixel-nav {
@@ -2925,8 +2978,9 @@ a.contact-link:focus-visible {
     margin-top: -20px;
   }
 
+  /* Tall enough for the years under the marks. */
   .pixel-track {
-    height: 48px;
+    height: 52px;
   }
 
   /* The counter and the date share a row. */
@@ -2935,7 +2989,7 @@ a.contact-link:focus-visible {
     flex-flow: row wrap;
     gap: 6px 16px;
     justify-content: space-between;
-    margin-top: -20px;
+    margin-top: -8px;
   }
 
   .pixel-name,
