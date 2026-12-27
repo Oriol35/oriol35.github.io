@@ -311,6 +311,12 @@ kbd {
   scroll-snap-stop: always;
 }
 
+/* Until the first paint, only the world being opened is laid out: the first one,
+   or the one the link points at. The script lets the others in right after. */
+.starting .world:not(#professional, :target) {
+  content-visibility: hidden;
+}
+
 .mobile-brand {
   display: none;
   color: inherit;

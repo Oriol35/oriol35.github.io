@@ -12,6 +12,32 @@ const cardDuration = 280;
 // Safari has no requestIdleCallback.
 const idle = window.requestIdleCallback?.bind(window) ?? ((run) => setTimeout(run, 200));
 
+// The world on screen paints first. The other two are left out of that first
+// paint (see .starting in the stylesheet) and what they need is queued here,
+// then run one piece per frame, so a slow phone shows the page sooner and stays
+// responsive. Opening another world before that is done finishes it at once.
+const queue = [];
+const later = (run) => queue.push(run);
+
+// First in the queue: lay out the hidden worlds, one per frame.
+worlds.slice(1).forEach((world) => later(() => (world.style.contentVisibility = "visible")));
+
+function finishStart() {
+  root.classList.remove("starting");
+  while (queue.length) queue.shift()();
+}
+
+function continueStart() {
+  requestAnimationFrame(() => setTimeout(() => {
+    if (!queue.length) return root.classList.remove("starting");
+    queue.shift()();
+    continueStart();
+  }));
+}
+
+// 26837 -> "26,837", without loading the browser's whole number formatter.
+const thousands = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, ",");
+
 let current = -1;
 let moving = false;
 let slideFrame;
@@ -71,6 +97,7 @@ function slideTo(left) {
 
 function goTo(index) {
   if (index < 0 || index >= worlds.length) return;
+  finishStart();
   slideTo(index * rail.clientWidth);
   history.replaceState(null, "", `#${worlds[index].id}`);
   setCurrent(index);
@@ -168,10 +195,10 @@ addEventListener("resize", () => {
 
 document.querySelectorAll("[data-since]").forEach((days) => {
   const elapsed = Date.now() - new Date(days.dataset.since).getTime();
-  days.textContent = Math.floor(elapsed / 86400000).toLocaleString("en");
+  days.textContent = thousands(Math.floor(elapsed / 86400000));
 });
 
-document.querySelectorAll(".snap").forEach((snap) => {
+document.querySelectorAll(".snap").forEach((snap) => later(() => {
   const track = snap.querySelector(".snap-track");
   const count = snap.querySelector(".snap-count");
   const [prev, next] = snap.querySelectorAll(".snap-arrows button");
@@ -224,7 +251,7 @@ document.querySelectorAll(".snap").forEach((snap) => {
   track.addEventListener("touchstart", stop, { passive: true });
   track.addEventListener("scroll", update, { passive: true });
   update();
-});
+}));
 
 const techBody = document.querySelector(".tech-body");
 const techGrid = document.querySelector(".tech-grid");
@@ -250,7 +277,7 @@ techBody.addEventListener("pointerleave", hideGrid);
 // Artistic intro: Conway's Game of Life, seeded with the name drawn in 3x3 cells.
 // It starts paused, runs only while on screen, and wraps at the edges. On
 // desktop a click drops an R-pentomino to wake the board up.
-(() => {
+later(() => {
   const canvas = document.querySelector(".life-canvas");
   if (!canvas) return;
   const playButton = document.querySelector('[data-life="play"]');
@@ -427,7 +454,7 @@ techBody.addEventListener("pointerleave", hideGrid);
   });
 
   layout();
-})();
+});
 
 // Notes can carry a little markup, written straight into their data-note:
 // **bold** and [text](https://link). Links open in a new tab, and a link that
@@ -476,13 +503,13 @@ function richText(text) {
 }
 
 // The section intros on the Artistic page take the same markup as the notes.
-document.querySelectorAll(".pixel-lead, .games-lead, .prints-lead, .reading-lead").forEach((lead) => lead.replaceChildren(...richText(lead.textContent)));
+later(() => document.querySelectorAll(".pixel-lead, .games-lead, .prints-lead, .reading-lead").forEach((lead) => lead.replaceChildren(...richText(lead.textContent))));
 
 // Artistic: Pixel art slideshow. The strip snaps to one piece per slide and can
 // be swiped or scrolled sideways. The whole line under it is one target: a press
 // anywhere picks the nearest piece and dragging scrubs, so nobody has to aim at a
 // small square. Every piece is scaled to fill the frame, whatever its size.
-(() => {
+later(() => {
   const section = document.querySelector(".pixel");
   if (!section) return;
   const strip = section.querySelector(".pixel-strip");
@@ -611,11 +638,11 @@ document.querySelectorAll(".pixel-lead, .games-lead, .prints-lead, .reading-lead
     fit();
     placeMarks();
   }).observe(section);
-})();
+});
 
 // Artistic sections: a faint dithered value noise behind each section with a
 // .dither layer.
-document.querySelectorAll(".dither").forEach((layer) => {
+document.querySelectorAll(".dither").forEach((layer) => later(() => {
   const section = layer.parentElement;
   // A faint dithered value noise behind the section. It is drawn once the
   // section is on screen, and again when its size changes, at most once a
@@ -792,14 +819,14 @@ document.querySelectorAll(".dither").forEach((layer) => {
     schedule();
   });
   section.querySelectorAll("[data-panel-inside]").forEach((el) => lined.observe(el));
-});
+}));
 
 // Artistic: Games I enjoyed playing. Entries can be added in any order: the list
 // sorts itself A to Z (ignoring a leading "The") and counts itself. With a mouse it
 // scrolls in a box that cuts its last visible row in half, so it is clear that it
 // scrolls. On phones and touch screens a box like that would catch every swipe, so
 // the list is part of the page there, and a long one folds behind a button.
-(() => {
+later(() => {
   const list = document.querySelector(".games-list");
   if (!list) return;
   const count = document.querySelector(".games-count");
@@ -838,12 +865,12 @@ document.querySelectorAll(".dither").forEach((layer) => {
 
   open.addEventListener("change", cut);
   new ResizeObserver(cut).observe(list.parentElement);
-})();
+});
 
 // Artistic: 3D prints. Each model shows as a still poster until the visitor
 // points at, focuses or presses the viewer; only then is its mesh downloaded and
 // drawn with WebGL. It redraws only while being turned: nothing spins by itself.
-(() => {
+later(() => {
   const section = document.querySelector(".prints");
   if (!section) return;
   const stage = section.querySelector(".prints-stage");
@@ -933,7 +960,7 @@ document.querySelectorAll(".dither").forEach((layer) => {
     count.textContent = `${String(current + 1).padStart(2, "0")} / ${String(tiles.length).padStart(2, "0")}`;
     name.textContent = tile.dataset.title;
     date.textContent = tile.dataset.date;
-    polygons.textContent = `· ${Number(tile.dataset.polygons).toLocaleString("en")} polygons`;
+    polygons.textContent = `· ${thousands(Number(tile.dataset.polygons))} polygons`;
     note.replaceChildren(...richText(tile.dataset.note ?? ""));
     note.scrollTop = 0;
     setState();
@@ -1088,13 +1115,13 @@ document.querySelectorAll(".dither").forEach((layer) => {
   });
 
   show(0);
-})();
+});
 
 // Artistic: Reading. The ground (a slow dither in from the peach above, and
 // quiet pixel ivy with roses on both sides) is drawn into a canvas once the
 // section is first on screen, and redrawn only when its size changes.
 // Leaves drift and the snail crawls only while the section is on screen.
-(() => {
+later(() => {
   const section = document.querySelector(".reading");
   if (!section) return;
   const world = section.closest(".world");
@@ -1678,8 +1705,10 @@ document.querySelectorAll(".dither").forEach((layer) => {
 
   show(0);
   placeTrack();
-})();
+});
 
 const start = Math.max(indexOf(location.hash), 0);
+if (start) finishStart();
+else continueStart();
 rail.scrollTo({ left: start * rail.clientWidth, behavior: "auto" });
 setCurrent(start);
