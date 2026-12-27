@@ -1,4 +1,5 @@
 const root = document.documentElement;
+const switcher = document.querySelector(".switcher");
 const rail = document.querySelector(".worlds");
 const worlds = [...document.querySelectorAll(".world")];
 const tabs = [...document.querySelectorAll(".tab")];
@@ -8,6 +9,8 @@ const contactSection = document.querySelector(".contact-section");
 const pulseCooldown = 3000;
 const slideDuration = 300;
 const cardDuration = 280;
+// Safari has no requestIdleCallback.
+const idle = window.requestIdleCallback?.bind(window) ?? ((run) => setTimeout(run, 200));
 
 let current = -1;
 let moving = false;
@@ -24,6 +27,7 @@ function setCurrent(index) {
   current = index;
 
   root.dataset.world = worlds[index].dataset.world;
+  switcher.dataset.world = worlds[index].dataset.world;
   tabs.forEach((tab, i) => {
     if (i === index) tab.setAttribute("aria-current", "page");
     else tab.removeAttribute("aria-current");
@@ -161,11 +165,6 @@ addEventListener("resize", () => {
   stopSlide();
   rail.scrollTo({ left: current * rail.clientWidth, behavior: "auto" });
 });
-
-new ResizeObserver(([entry]) => {
-  const height = entry.borderBoxSize[0].blockSize;
-  root.style.setProperty("--education-height", `${height}px`);
-}).observe(document.querySelector(".education"), { box: "border-box" });
 
 document.querySelectorAll("[data-since]").forEach((days) => {
   const elapsed = Date.now() - new Date(days.dataset.since).getTime();
@@ -760,9 +759,9 @@ document.querySelectorAll(".dither").forEach((layer) => {
   // shorter (the pixel art viewer follows the screen's height). A section that
   // changes off screen is redrawn when it comes back into view.
   let drawnSize = "";
-  function refreshGround() {
+  function refreshGround(ahead = false) {
     const size = `${section.clientWidth}x${section.clientHeight}`;
-    if (size === drawnSize || !onScreen()) return;
+    if (size === drawnSize || !(ahead || onScreen())) return;
     drawnSize = size;
     drawDither();
   }
@@ -776,6 +775,11 @@ document.querySelectorAll(".dither").forEach((layer) => {
       refreshGround();
     });
   }
+  // The first drawing is the slowest, and doing it as the world slides in makes
+  // the slide stutter. So each section is drawn ahead, while the page is idle.
+  document.fonts.ready.then(() => idle(() => {
+    if (!drawnSize) refreshGround(true);
+  }));
   new IntersectionObserver(schedule).observe(section);
   rail.addEventListener("scroll", schedule, { passive: true });
   world.addEventListener("scroll", schedule, { passive: true });
@@ -791,8 +795,10 @@ document.querySelectorAll(".dither").forEach((layer) => {
 });
 
 // Artistic: Games I enjoyed playing. Entries can be added in any order: the list
-// sorts itself A to Z (ignoring a leading "The"), counts itself, and cuts its last
-// visible row in half so it is clear that it scrolls.
+// sorts itself A to Z (ignoring a leading "The") and counts itself. With a mouse it
+// scrolls in a box that cuts its last visible row in half, so it is clear that it
+// scrolls. On phones and touch screens a box like that would catch every swipe, so
+// the list is part of the page there, and a long one folds behind a button.
 (() => {
   const list = document.querySelector(".games-list");
   if (!list) return;
@@ -804,22 +810,33 @@ document.querySelectorAll(".dither").forEach((layer) => {
   items.forEach((item) => list.append(item));
   count.textContent = `${String(items.length).padStart(2, "0")} games · A–Z`;
 
+  // Same query as the open list in the stylesheet.
+  const open = matchMedia("(max-width: 760px), (hover: none) and (pointer: coarse)");
+  const rows = 4;
+  const folded = 5;
+
   function cut() {
-    const phone = matchMedia("(max-width: 760px)").matches;
-    const rows = phone ? 2 : 4;
-    // One size for the whole list (the shortest row's text height, in steps of
-    // 16px) keeps the text in one straight column.
-    list.style.removeProperty("--icon-size");
-    if (phone) {
-      const text = Math.min(...items.map((item) => item.querySelector(".game-head").offsetHeight + 10 + item.querySelector(".game-quote").offsetHeight));
-      list.style.setProperty("--icon-size", `${Math.max(32, Math.floor(text / 16) * 16)}px`);
-    }
     list.style.maxHeight = "";
-    if (items.length <= rows) return;
+    if (open.matches || items.length <= rows) return;
     const last = items[rows];
     list.style.maxHeight = `${last.offsetTop - list.offsetTop + last.offsetHeight / 2}px`;
   }
 
+  if (items.length > folded) {
+    const more = document.createElement("button");
+    more.type = "button";
+    more.className = "games-more";
+    more.textContent = `Show all ${items.length} games ↓`;
+    more.addEventListener("click", () => {
+      list.classList.remove("folded");
+      more.remove();
+      items[folded].querySelector(".game-title").focus({ preventScroll: true });
+    });
+    list.classList.add("folded");
+    list.after(more);
+  }
+
+  open.addEventListener("change", cut);
   new ResizeObserver(cut).observe(list.parentElement);
 })();
 
@@ -1222,13 +1239,14 @@ document.querySelectorAll(".dither").forEach((layer) => {
   });
 
   // The snail walks the free end of the last shelf. With room for fewer than six
-  // more books there is too little space to walk, so it stays away.
+  // more books (two of the wide ones on phones) there is too little space to
+  // walk, so it stays away.
   function placeTrack() {
-    const columns = Math.max(1, Math.floor((shelves.clientWidth + 4) / 42));
+    const columns = Math.max(1, Math.floor((shelves.clientWidth + 4) / (books[0].offsetWidth + 4)));
     const used = books.length % columns;
     const free = columns - used;
     // A full last shelf leaves no room either: the snail never gets a shelf of its own.
-    track.hidden = used === 0 || free < 6;
+    track.hidden = used === 0 || free < (phone.matches ? 2 : 6);
     track.style.gridColumn = `${columns - free + 1} / -1`;
   }
 
@@ -1468,20 +1486,36 @@ document.querySelectorAll(".dither").forEach((layer) => {
     line.textContent = text;
     status.textContent = text;
     let shown = still.matches ? text.length : 0;
-    typed.textContent = text.slice(0, shown);
+    // The untyped rest is there but unseen, so words never jump to another line.
+    const rest = document.createElement("span");
+    rest.className = "snail-rest";
+    const type = () => {
+      rest.textContent = text.slice(shown);
+      typed.replaceChildren(text.slice(0, shown), rest);
+    };
+    type();
     bubble.style.width = "";
+    bubble.classList.remove("wrap");
     bubble.hidden = false;
-    // Whole 3px pixels wide, like the snail.
-    bubble.style.width = `${Math.ceil(bubble.offsetWidth / 3) * 3}px`;
     // The bubble opens to the right of the snail unless that would run past the
     // shelf; then it opens to the left. Measured with the full line in place.
-    const room = shelves.getBoundingClientRect().right - snail.getBoundingClientRect().left;
-    snail.dataset.side = bubble.offsetWidth + 6 > room ? "right" : "left"; // + its 3px outline
+    // A line too long for either side (on phones) wraps in the wider one.
+    const shelf = shelves.getBoundingClientRect();
+    const spot = snail.getBoundingClientRect();
+    const right = shelf.right - spot.left - 6; // less its 3px outline
+    const left = spot.right - shelf.left - 6;
+    const full = bubble.offsetWidth;
+    const most = Math.max(right, left);
+    bubble.classList.toggle("wrap", full > most);
+    // Whole 3px pixels wide, like the snail.
+    bubble.style.width = `${full > most ? Math.floor(most / 3) * 3 : Math.ceil(full / 3) * 3}px`;
+    snail.dataset.side = full > right && (full <= left || left > right) ? "right" : "left";
     snail.dataset.talk = "";
     clearInterval(typing);
     if (!still.matches) {
       typing = setInterval(() => {
-        typed.textContent = text.slice(0, ++shown);
+        shown++;
+        type();
         if (shown >= text.length) clearInterval(typing);
       }, 40);
     }
@@ -1542,10 +1576,23 @@ document.querySelectorAll(".dither").forEach((layer) => {
   document.addEventListener("visibilitychange", check);
   still.addEventListener("change", check);
 
+  // The first drawing is the slowest, so it is done while the page is idle, not
+  // as the section scrolls in (the other Artistic grounds do the same).
+  let aheadQueued = false;
+  function drawAhead() {
+    if (aheadQueued) return;
+    aheadQueued = true;
+    document.fonts.ready.then(() => idle(() => {
+      aheadQueued = false;
+      drawGround();
+    }));
+  }
+
   // Redraws at most once a frame, and only on screen (check() catches up later).
   let groundQueued = false;
   function queueGround() {
-    if (!seen || groundQueued) return;
+    if (!seen) return drawAhead();
+    if (groundQueued) return;
     groundQueued = true;
     requestAnimationFrame(() => {
       groundQueued = false;

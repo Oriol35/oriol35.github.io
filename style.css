@@ -28,7 +28,9 @@
   src: url("assets/fonts/unbounded.woff2") format("woff2");
 }
 
-[data-world="professional"] {
+/* Each world and the switcher carry their own theme. It is not set on the root:
+   there, switching worlds would restyle every element on the page mid-slide. */
+:is(.switcher, .world)[data-world="professional"] {
   --surface: #f3f2ee;
   --text: #16181d;
   --muted: #55585f;
@@ -44,7 +46,7 @@
   --font-body: "Portfolio Sans", sans-serif;
 }
 
-[data-world="artistic"] {
+:is(.switcher, .world)[data-world="artistic"] {
   --surface: #fdf0e8;
   --text: #341424;
   --muted: #6c525b;
@@ -62,7 +64,7 @@
   --font-body: "Portfolio Sans", sans-serif;
 }
 
-[data-world="technical"] {
+:is(.switcher, .world)[data-world="technical"] {
   --surface: #0c0f0d;
   --text: #d8e3da;
   --muted: #8fa093;
@@ -100,10 +102,18 @@ body {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   overflow: hidden;
-  color: var(--text);
-  background: var(--surface);
-  font-family: var(--font-body);
-  transition: background-color 240ms ease, color 240ms ease;
+  background: #f3f2ee;
+  transition: background-color 240ms ease;
+}
+
+/* The ground behind the worlds (seen when scrolling past an edge): each world's
+   --surface. */
+[data-world="artistic"] > body {
+  background: #fdf0e8;
+}
+
+[data-world="technical"] > body {
+  background: #0c0f0d;
 }
 
 h1,
@@ -144,9 +154,10 @@ a {
   grid-template-columns: minmax(max-content, 220px) 1fr minmax(max-content, 220px);
   height: var(--switcher-height);
   border-bottom: 1px solid var(--line);
+  color: var(--text);
   background: var(--surface);
   font: 500 13px var(--font-label);
-  transition: background-color 240ms ease, border-color 240ms ease;
+  transition: background-color 240ms ease, border-color 240ms ease, color 240ms ease;
 }
 
 .brand {
@@ -187,25 +198,41 @@ kbd {
   text-decoration: none;
 }
 
-@media (hover: none) {
+/* By width too: a browser's phone view reports touch only a moment after a
+   reload, and the hints would flash in until then. */
+@media (hover: none), (max-width: 760px) {
   kbd {
     display: none;
   }
 }
 
-.tab:hover,
+/* Every :hover in this file sits in a (hover: hover) query. A touch screen
+   keeps hovering whatever was tapped last, so a tab would hold on to the hover
+   colours after a swipe to another world. */
 .tab:focus-visible,
-.arrow:hover:not(:disabled),
 .arrow:focus-visible,
-.button.secondary:hover,
 .button.secondary:focus-visible {
   color: var(--hover-text);
   background: var(--hover-surface);
 }
 
-.tab:hover .tab-number,
+@media (hover: hover) {
+  .tab:hover,
+  .arrow:hover:not(:disabled),
+  .button.secondary:hover {
+    color: var(--hover-text);
+    background: var(--hover-surface);
+  }
+}
+
 .tab:focus-visible .tab-number {
   color: inherit;
+}
+
+@media (hover: hover) {
+  .tab:hover .tab-number {
+    color: inherit;
+  }
 }
 
 .tab[aria-current="page"] {
@@ -406,8 +433,10 @@ h3 {
   background: var(--accent);
 }
 
-.button.primary:not([aria-disabled="true"]):hover {
-  background: var(--accent-hover);
+@media (hover: hover) {
+  .button.primary:not([aria-disabled="true"]):hover {
+    background: var(--accent-hover);
+  }
 }
 
 .button.primary[aria-disabled="true"] {
@@ -499,10 +528,16 @@ h3 {
   text-underline-offset: 3px;
 }
 
-.experience a:hover,
 .experience a:focus-visible {
   color: var(--hover-text);
   background: var(--hover-surface);
+}
+
+@media (hover: hover) {
+  .experience a:hover {
+    color: var(--hover-text);
+    background: var(--hover-surface);
+  }
 }
 
 .place {
@@ -662,10 +697,16 @@ h3 {
   font-size: 14px;
 }
 
-a.contact-link:hover,
 a.contact-link:focus-visible {
   color: var(--hover-text);
   background: var(--hover-surface);
+}
+
+@media (hover: hover) {
+  a.contact-link:hover {
+    color: var(--hover-text);
+    background: var(--hover-surface);
+  }
 }
 
 /* Technical */
@@ -839,11 +880,16 @@ a.contact-link:focus-visible {
   text-decoration: none;
 }
 
-.foss-link:hover,
 .foss-link:focus-visible,
-.quiet-link:hover,
 .quiet-link:focus-visible {
   color: #1793d1;
+}
+
+@media (hover: hover) {
+  .foss-link:hover,
+  .quiet-link:hover {
+    color: #1793d1;
+  }
 }
 
 .legend {
@@ -944,15 +990,26 @@ a.contact-link:focus-visible {
   color: #e2703a;
 }
 
-.apps a:hover,
 .apps a:focus-visible {
   color: var(--hover-text);
   background: var(--hover-surface);
 }
 
-.apps a:hover::after,
+@media (hover: hover) {
+  .apps a:hover {
+    color: var(--hover-text);
+    background: var(--hover-surface);
+  }
+}
+
 .apps a:focus-visible::after {
   color: inherit;
+}
+
+@media (hover: hover) {
+  .apps a:hover::after {
+    color: inherit;
+  }
 }
 
 .apps:not(:has(a)) {
@@ -1036,10 +1093,16 @@ a.contact-link:focus-visible {
   border-left: 0;
 }
 
-.snap-arrows button:hover:not(:disabled),
 .snap-arrows button:focus-visible {
   color: var(--hover-text);
   background: var(--hover-surface);
+}
+
+@media (hover: hover) {
+  .snap-arrows button:hover:not(:disabled) {
+    color: var(--hover-text);
+    background: var(--hover-surface);
+  }
 }
 
 .snap-arrows button:disabled {
@@ -1199,10 +1262,16 @@ a.contact-link:focus-visible {
   text-underline-offset: 3px;
 }
 
-.life-credit:hover,
 .life-credit:focus-visible {
   color: var(--hover-text);
   background: var(--hover-surface);
+}
+
+@media (hover: hover) {
+  .life-credit:hover {
+    color: var(--hover-text);
+    background: var(--hover-surface);
+  }
 }
 
 .life-gen {
@@ -1224,10 +1293,16 @@ a.contact-link:focus-visible {
   transition: background-color var(--hover-time), color var(--hover-time);
 }
 
-.life-button:hover,
 .life-button:focus-visible {
   color: var(--hover-text);
   background: var(--hover-surface);
+}
+
+@media (hover: hover) {
+  .life-button:hover {
+    color: var(--hover-text);
+    background: var(--hover-surface);
+  }
 }
 
 .life-button svg {
@@ -1340,16 +1415,22 @@ a.contact-link:focus-visible {
   text-underline-offset: 3px;
 }
 
-.pixel-note a:hover,
 .pixel-note a:focus-visible,
-.game-quote a:hover,
 .game-quote a:focus-visible,
-.prints-note a:hover,
 .prints-note a:focus-visible,
-:is(.pixel-lead, .games-lead, .prints-lead) a:hover,
 :is(.pixel-lead, .games-lead, .prints-lead) a:focus-visible {
   color: var(--hover-text);
   background: var(--hover-surface);
+}
+
+@media (hover: hover) {
+  .pixel-note a:hover,
+  .game-quote a:hover,
+  .prints-note a:hover,
+  :is(.pixel-lead, .games-lead, .prints-lead) a:hover {
+    color: var(--hover-text);
+    background: var(--hover-surface);
+  }
 }
 
 /* The fill of the rectangle behind the pixel art text. */
@@ -1544,6 +1625,33 @@ a.contact-link:focus-visible {
   scrollbar-width: thin;
 }
 
+/* Only where the list is open: the box shows every game by scrolling. */
+.games-more {
+  display: none;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  color: var(--accent);
+  background: none;
+  font: 13px var(--font-label);
+  cursor: pointer;
+}
+
+/* Phones and touch screens: no box, the list scrolls with the page. */
+@media (max-width: 760px), (hover: none) and (pointer: coarse) {
+  .games-list {
+    overflow: visible;
+  }
+
+  .games-list.folded .game:nth-child(n + 6) {
+    display: none;
+  }
+
+  .games-more {
+    display: block;
+  }
+}
+
 .game {
   display: grid;
   grid-template-columns: 48px minmax(0, 440px) minmax(0, 1fr);
@@ -1594,10 +1702,16 @@ a.contact-link:focus-visible {
   text-decoration: none;
 }
 
-.game-title:hover,
 .game-title:focus-visible {
   color: var(--hover-text);
   background: var(--hover-surface);
+}
+
+@media (hover: hover) {
+  .game-title:hover {
+    color: var(--hover-text);
+    background: var(--hover-surface);
+  }
 }
 
 .game-arrow {
@@ -1615,17 +1729,28 @@ a.contact-link:focus-visible {
 }
 
 /* Indie titles invert on hover: solid orange behind light text. */
-.game.indie .game-title:hover,
 .game.indie .game-title:focus-visible,
-.game.indie .game-title:hover .game-arrow,
 .game.indie .game-title:focus-visible .game-arrow {
   color: var(--panel-fill);
   background: var(--indie);
 }
 
-.game.indie .game-title:hover .game-arrow,
+@media (hover: hover) {
+  .game.indie .game-title:hover,
+  .game.indie .game-title:hover .game-arrow {
+    color: var(--panel-fill);
+    background: var(--indie);
+  }
+}
+
 .game.indie .game-title:focus-visible .game-arrow {
   background: none;
+}
+
+@media (hover: hover) {
+  .game.indie .game-title:hover .game-arrow {
+    background: none;
+  }
 }
 
 .game-meta {
@@ -1662,7 +1787,7 @@ a.contact-link:focus-visible {
 
 /* Phones flash a blue box over anything tapped; the Artistic world's controls
    show their own pressed states instead. */
-[data-world="artistic"] :is(a, button, [role="slider"], [tabindex]) {
+:is(.switcher, .world)[data-world="artistic"] :is(a, button, [role="slider"], [tabindex]) {
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -1866,7 +1991,32 @@ a.contact-link:focus-visible {
 }
 
 .prints-orbit {
+  display: flex;
+  gap: 8px;
+  align-items: center;
   color: var(--muted);
+}
+
+/* With a mouse, pointing at the viewer already loads the model. */
+.prints-press {
+  display: none;
+}
+
+/* Touch screens have no cursor to hint at it, so the still image says so, on a
+   patch of the viewer's ground to stay readable over a model. */
+@media (hover: none), (max-width: 760px) {
+  .prints-orbit {
+    right: 8px;
+    bottom: 8px;
+    padding: 6px;
+    color: var(--text);
+    background: var(--panel);
+  }
+
+  .prints-press {
+    display: block;
+    font: 13px var(--font-label);
+  }
 }
 
 .prints-stage:not([data-state="idle"]) .prints-orbit,
@@ -2266,14 +2416,20 @@ a.contact-link:focus-visible {
   text-underline-offset: 3px;
 }
 
-.reading-author a:hover,
 .reading-author a:focus-visible,
-.reading-lead a:hover,
 .reading-lead a:focus-visible,
-.reading-note a:hover,
 .reading-note a:focus-visible {
   color: var(--reading-text);
   background: var(--reading-line);
+}
+
+@media (hover: hover) {
+  .reading-author a:hover,
+  .reading-lead a:hover,
+  .reading-note a:hover {
+    color: var(--reading-text);
+    background: var(--reading-line);
+  }
 }
 
 .reading-progress {
@@ -2329,9 +2485,14 @@ a.contact-link:focus-visible {
   text-underline-offset: 3px;
 }
 
-.reading-link:hover,
 .reading-link:focus-visible {
   background: var(--reading-line);
+}
+
+@media (hover: hover) {
+  .reading-link:hover {
+    background: var(--reading-line);
+  }
 }
 
 /* Shelves: one 270px row per shelf (headroom, books, a 16px plank), drawn as a
@@ -2354,6 +2515,14 @@ a.contact-link:focus-visible {
   background-attachment: local;
 }
 
+/* Phones and touch screens: every shelf shows, and the page does the scrolling. */
+@media (max-width: 760px), (hover: none) and (pointer: coarse) {
+  .reading-shelves {
+    max-height: none;
+    overflow: visible;
+  }
+}
+
 .book {
   position: relative;
   width: 38px;
@@ -2368,8 +2537,10 @@ a.contact-link:focus-visible {
   cursor: pointer;
 }
 
-.book:hover {
-  transform: translateY(-4px);
+@media (hover: hover) {
+  .book:hover {
+    transform: translateY(-4px);
+  }
 }
 
 .book[aria-pressed="true"] {
@@ -2508,7 +2679,18 @@ a.contact-link:focus-visible {
 .snail-typed {
   position: absolute;
   top: 6px;
+  right: 12px;
   left: 12px;
+}
+
+.snail-rest {
+  visibility: hidden;
+}
+
+/* A line longer than the shelf has room for, on phones. */
+.snail-bubble.wrap {
+  text-align: left;
+  white-space: normal;
 }
 
 @keyframes snail-pop {
@@ -2598,6 +2780,20 @@ a.contact-link:focus-visible {
     font-size: 22px;
   }
 
+  /* Bigger spines, so the titles can be read without zooming in. */
+  .reading-shelves {
+    grid-template-columns: repeat(auto-fill, 54px);
+  }
+
+  .book {
+    width: 54px;
+    height: calc(var(--book-height) + 46px);
+  }
+
+  .book-title {
+    font-size: 21px;
+  }
+
   .reading-brackets {
     margin-top: -24px;
     padding: 0 18px;
@@ -2674,18 +2870,17 @@ a.contact-link:focus-visible {
     padding: 20px 8px 0;
   }
 
-  /* On phones the icon spans the whole text block; the script sets its size per
-     list, rounded down to a multiple of 16px so the pixel art stays sharp. */
+  /* 32px: twice a 16x16 icon, which leaves the width to the text. */
   .game {
-    grid-template-columns: var(--icon-size, 48px) minmax(0, 1fr);
+    grid-template-columns: 32px minmax(0, 1fr);
     gap: 10px 14px;
     padding: 18px 0;
   }
 
   .game-icon {
     grid-row: 1 / span 2;
-    width: var(--icon-size, 48px);
-    height: var(--icon-size, 48px);
+    width: 32px;
+    height: 32px;
   }
 
   .game-quote {
@@ -2710,17 +2905,36 @@ a.contact-link:focus-visible {
     margin-inline: auto;
   }
 
+  /* The picture gives up size on short screens, so that it, its line and a
+     five-line note fit between the top and bottom bars together: 370px is
+     the two bars (113px) and everything under the picture. */
   .pixel-viewer {
     order: 1;
+    width: min(560px, 100%, max(220px, 100svh - 370px));
   }
 
   .pixel-nav {
     order: 2;
-    margin-top: -12px;
+    margin-top: -20px;
   }
 
+  .pixel-track {
+    height: 48px;
+  }
+
+  /* The counter and the date share a row. */
   .pixel-info {
     order: 3;
+    flex-flow: row wrap;
+    gap: 6px 16px;
+    justify-content: space-between;
+    margin-top: -20px;
+  }
+
+  .pixel-name,
+  .pixel-note {
+    flex: 0 0 100%;
+    order: 1;
   }
 
   .pixel-name {
@@ -2816,10 +3030,14 @@ a.contact-link:focus-visible {
     padding: 22px var(--pad);
   }
 
-  /* Stacked, so script.js supplies the Education height. */
+  /* Stacked, the list is part of the page: a scrolling box here would catch
+     every swipe that starts on it. */
+  .skills-panel {
+    position: static;
+  }
 
-  .skills {
-    height: var(--education-height, 232px);
+  .skills-list {
+    overflow: visible;
   }
 
   .skills .section-title {
@@ -2829,7 +3047,7 @@ a.contact-link:focus-visible {
   .skills-list div {
     grid-template-columns: 110px minmax(0, 1fr);
     gap: 16px;
-    padding: 16px var(--pad);
+    padding: 12px var(--pad);
   }
 
   .contact {
