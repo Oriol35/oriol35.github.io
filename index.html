@@ -169,7 +169,7 @@
           <div class="pixel-card" data-panel data-panel-inside aria-hidden="true"></div>
           <div class="pixel-head" data-flat data-panel="surface">
             <h2 class="pixel-title" id="pixel-title">Pixel art</h2>
-            <p class="pixel-lead">[One line about your pixel art.] Oldest first.</p>
+            <p class="pixel-lead">My interest for pixel art started at age 12. Pieces sorted by age.</p>
           </div>
           <div class="pixel-main">
             <figure class="pixel-viewer">
@@ -186,17 +186,23 @@
               <p class="pixel-count">01 / 06</p>
               <p class="pixel-name">BB2</p>
               <p class="pixel-meta"><span class="pixel-date">Nov 2019</span> <span class="pixel-size">· 32 × 32 px</span></p>
-              <p class="pixel-note">[Optional one-line note about this piece.]</p>
+              <p class="pixel-note">I used to meet with a friend of mine that was also interested in making pixel art. We came up with an idea of making small competitions called 'build battles'.</p>
             </div>
           </div>
           <div class="pixel-nav" data-flat>
+            <!--
+              One mark per piece, oldest first, in the same order as the slides above.
+              data-note can use **bold** and [linked text](https://…); a link inside a
+              longer word, as in [rogue-like](…)-ish, keeps the word on one line.
+              Write apostrophes as ' or ’, never a straight double quote.
+            -->
             <div class="pixel-track" role="slider" tabindex="0" aria-label="Pieces, oldest first" aria-valuemin="1" aria-valuemax="6" aria-valuenow="1" aria-valuetext="BB2, Nov 2019, 1 of 6">
-              <span class="pixel-mark" data-current data-src="assets/pixel/bb2.png" data-title="BB2" data-date="Nov 2019" data-long-date="November 2019" data-note="[Optional one-line note about this piece.]"></span>
-              <span class="pixel-mark" data-src="assets/pixel/bb3.png" data-title="BB3" data-date="Nov 2019" data-long-date="November 2019" data-note="[Optional one-line note about this piece.]"></span>
-              <span class="pixel-mark" data-src="assets/pixel/bb4.png" data-title="BB4" data-date="Nov 2019" data-long-date="November 2019" data-note="[Optional one-line note about this piece.]"></span>
-              <span class="pixel-mark" data-src="assets/pixel/bat.png" data-title="Bat" data-date="Dec 2026" data-long-date="December 2026" data-note="[Optional one-line note about this piece.]"></span>
-              <span class="pixel-mark" data-src="assets/pixel/mummy.png" data-title="Mummy" data-date="Dec 2026" data-long-date="December 2026" data-note="[Optional one-line note about this piece.]"></span>
-              <span class="pixel-mark" data-src="assets/pixel/oni-mask.png" data-title="Oni mask" data-date="Dec 2026" data-long-date="December 2026" data-note="[Optional one-line note about this piece.]"></span>
+              <span class="pixel-mark" data-current data-src="assets/pixel/bb2.png" data-title="BB2" data-date="Nov 2019" data-long-date="November 2019" data-note="I used to meet with a friend of mine that was also interested in making pixel art. We came up with an idea of making small competitions called 'build battles'."></span>
+              <span class="pixel-mark" data-src="assets/pixel/bb3.png" data-title="BB3" data-date="Nov 2019" data-long-date="November 2019" data-note="Said competitions worked like this: Each person chooses a theme for the other person, such as 'dog'. The idea was to finish a small artpiece in under 5 minutes!"></span>
+              <span class="pixel-mark" data-src="assets/pixel/bb4.png" data-title="BB4" data-date="Nov 2019" data-long-date="November 2019" data-note="The funny part about these games was that you had to say a theme for yourself and **merge it** with the theme your colleague told you. That's the main reason these concepts are that 'exotic'."></span>
+              <span class="pixel-mark" data-src="assets/pixel/bat.png" data-title="Bat" data-date="Dec 2026" data-long-date="December 2026" data-note="Then we started to pursue game development. With the same colleague I used to play with we started designing a plot and assets for a [rogue-like](https://en.wikipedia.org/wiki/Roguelike)-ish game."></span>
+              <span class="pixel-mark" data-src="assets/pixel/mummy.png" data-title="Mummy" data-date="Dec 2026" data-long-date="December 2026" data-note="We were then learning pixel art and [C#](https://en.wikipedia.org/wiki/C_Sharp_(programming_language)) applied to the [Unity game engine](https://en.wikipedia.org/wiki/Unity_(game_engine)). All started with a 'competition' where we had to reinvent [Flappy Bird](https://en.wikipedia.org/wiki/Flappy_Bird)."></span>
+              <span class="pixel-mark" data-src="assets/pixel/oni-mask.png" data-title="Oni mask" data-date="Dec 2026" data-long-date="December 2026" data-note="For some reason I cannot remember, we stopped pursuing it. But the promise of that game idea was left open. Who knows if either of us will start again."></span>
             </div>
           </div>
         </div>
@@ -206,11 +212,11 @@
         <div class="games-inner">
           <div class="games-head" data-flat data-panel="surface">
             <h2 class="games-title" id="games-title">Games I enjoyed playing</h2>
-            <p class="games-lead">[One line about the games you play.] A to Z.</p>
+            <p class="games-lead">Used to play video games since I was 7. Here's a curated list of games I really enjoyed and recommend trying.</p>
           </div>
           <div class="games-box" data-flat data-panel>
             <div class="games-bar">
-              <p class="games-count">05 games · A–Z</p>
+              <p class="games-count">05 games [A–Z] ↓</p>
               <p class="games-legend">■ indie</p>
             </div>
             <!--
@@ -221,47 +227,48 @@
                 then set it on the icon span: style="--icon: url(assets/games/name.png)".
                 Without an icon the slot shows as an empty dashed square.
               - Link: the game's MobyGames page, on the title.
+              - Quote: can use **bold** and [linked text](https://…), as in the pixel art notes.
             -->
             <ul class="games-list" tabindex="0" aria-label="Games, A to Z">
               <li class="game">
                 <span class="game-icon" style="--icon: url(assets/games/eldenring.png)" aria-hidden="true"></span>
                 <div class="game-head">
                   <a class="game-title" href="https://www.mobygames.com/game/174989/elden-ring/" target="_blank" rel="noopener noreferrer">Elden Ring<span class="game-arrow" aria-hidden="true">&nbsp;↗</span></a>
-                  <p class="game-meta">FromSoftware · 2022</p>
+                  <p class="game-meta">FromSoftware (2022)</p>
                 </div>
-                <p class="game-quote">“I enjoyed [what] about [it].”</p>
+                <p class="game-quote">“The best FromSoftware game ever made, in my opinion (more than [Bloodborne](https://www.mobygames.com/game/72089/bloodborne/)). Its build system really hooked me. Made me replay the game 6+ times with different routes and endings. Lovely and challenging.”</p>
               </li>
               <li class="game indie">
                 <span class="game-icon" style="--icon: url(assets/games/hollowknight.png)" aria-hidden="true"></span>
                 <div class="game-head">
                   <a class="game-title" href="https://www.mobygames.com/game/84194/hollow-knight/" target="_blank" rel="noopener noreferrer">Hollow Knight<span class="game-arrow" aria-hidden="true">&nbsp;↗</span></a>
-                  <p class="game-meta">Team Cherry · 2017</p>
+                  <p class="game-meta">Team Cherry (2017)</p>
                 </div>
-                <p class="game-quote">“I enjoyed [what] about [it].”</p>
+                <p class="game-quote">“Amazing [metroidvania](https://www.mobygames.com/group/9900/genre-explorable-platformer-metroidvania/). Game mechanics, storytelling and environment are amazingly connected. Will play Silksong whenever possible. It's that good.”</p>
               </li>
               <li class="game">
                 <span class="game-icon" style="--icon: url(assets/games/zeldabotw.png)" aria-hidden="true"></span>
                 <div class="game-head">
                   <a class="game-title" href="https://www.mobygames.com/game/84595/the-legend-of-zelda-breath-of-the-wild/" target="_blank" rel="noopener noreferrer">The Legend of Zelda: Breath of the Wild<span class="game-arrow" aria-hidden="true">&nbsp;↗</span></a>
-                  <p class="game-meta">Nintendo · 2017</p>
+                  <p class="game-meta">Nintendo (2017)</p>
                 </div>
-                <p class="game-quote">“I enjoyed [what] about [it].”</p>
+                <p class="game-quote">“If you haven't played this I'd recommend it extensively. All its systems are really put together with an unfolding story and an open world full of side quests and good characters.”</p>
               </li>
               <li class="game">
                 <span class="game-icon" style="--icon: url(assets/games/ocarinaoftime.png)" aria-hidden="true"></span>
                 <div class="game-head">
                   <a class="game-title" href="https://www.mobygames.com/game/3549/the-legend-of-zelda-ocarina-of-time/" target="_blank" rel="noopener noreferrer">The Legend of Zelda: Ocarina of Time<span class="game-arrow" aria-hidden="true">&nbsp;↗</span></a>
-                  <p class="game-meta">Nintendo EAD · 1998</p>
+                  <p class="game-meta">Nintendo EAD (1998)</p>
                 </div>
-                <p class="game-quote">“I enjoyed [what] about [it].”</p>
+                <p class="game-quote">“If you ever played a game from this saga and not this I'd really recommend it. The perfect example of its genre.”</p>
               </li>
               <li class="game indie">
                 <span class="game-icon" style="--icon: url(assets/games/terraria.png)" aria-hidden="true"></span>
                 <div class="game-head">
                   <a class="game-title" href="https://www.mobygames.com/game/51623/terraria/" target="_blank" rel="noopener noreferrer">Terraria<span class="game-arrow" aria-hidden="true">&nbsp;↗</span></a>
-                  <p class="game-meta">Re-Logic · 2011</p>
+                  <p class="game-meta">Re-Logic (2011)</p>
                 </div>
-                <p class="game-quote">“I enjoyed [what] about [it].”</p>
+                <p class="game-quote">“At first glance it looks like a simple [survival sandbox](https://www.mobygames.com/genre/sandbox/), but its depth and build systems make it a perfect game to play alone or with friends in a server. Amazing progression. If you want even more, try out [Calamity mod](https://calamitymod.wiki.gg/) on PC.”</p>
               </li>
             </ul>
           </div>
@@ -272,11 +279,11 @@
         <div class="prints-inner">
           <div class="prints-head" data-flat data-panel="surface">
             <h2 class="prints-title" id="prints-title">3D prints</h2>
-            <p class="prints-lead">[One line about your 3D prints.] Drag a model to turn it.</p>
+            <p class="prints-lead">Started 3D printing in 2018 with [this printer](https://www.creality.com/es/products/ender-3-3d-printer). Drag a model to turn it!</p>
           </div>
           <!--
-            3D prints. Each tile is one model; its files live in assets/prints/ (see the README there).
-            The first tile is shown first. data-view is the starting turn and tilt, in radians.
+            3D prints. Each tile is one model.
+            data-note can use **bold** and [linked text](https://…), as in the pixel art notes.
           -->
           <div class="prints-main">
             <div class="prints-stage" role="img" tabindex="0" aria-roledescription="3D viewer" aria-label="Cono45, 3D model. Press to load it, then drag or use the arrow keys to turn it." data-flat style="--c1: #C42E8C; --c2: #EC8CC8; --c3: #F9DCEE">
@@ -287,21 +294,21 @@
             <div class="prints-side" data-panel data-panel-inside>
               <div class="prints-info" data-flat aria-live="polite">
                 <p class="prints-count">01 / 04</p>
-                <p class="prints-name">Cono45</p>
+                <p class="prints-name">Plane nose cone</p>
                 <p class="prints-meta"><span class="prints-date">Jun 2020</span> <span class="prints-polygons">· 26,837 polygons</span></p>
-                <p class="prints-note">[One or two lines about this print.]</p>
+                <p class="prints-note">A petition from an acquaintance. Wanted me to make a very specific piece and shape.</p>
               </div>
               <div class="prints-tiles" role="group" aria-label="Models" data-flat>
-              <button class="prints-tile" type="button" aria-pressed="true" aria-label="Cono45, June 2020" data-model="cono" data-title="Cono45" data-date="Jun 2020" data-long-date="June 2020" data-polygons="26837" data-view="0.6 0.35" data-ramp="#3A0F33,#C42E8C,#EC8CC8,#F9DCEE" data-note="[One or two lines about this print.]" style="--hue: #C42E8C">
+              <button class="prints-tile" type="button" aria-pressed="true" aria-label="Cono45, June 2020" data-model="cono" data-title="Cone 45'" data-date="Jun 2020" data-long-date="June 2020" data-polygons="26837" data-view="0.6 0.35" data-ramp="#3A0F33,#C42E8C,#EC8CC8,#F9DCEE" data-note="A petition from an acquaintance. Wanted me to make a very specific piece and shape." style="--hue: #C42E8C">
                 <picture><source media="(max-width: 1110px)" srcset="assets/prints/cono-27.png?v=2"><img src="assets/prints/cono-61.png?v=2" alt="" width="61" height="61" loading="lazy" decoding="async"></picture>
               </button>
-              <button class="prints-tile" type="button" aria-pressed="false" aria-label="Squirtle, December 2019" data-model="squirtle" data-title="Squirtle" data-date="Dec 2019" data-long-date="December 2019" data-polygons="2973" data-view="0.6 0.35" data-ramp="#0E2E36,#1A93A6,#7ED0DA,#D8F1F3" data-note="[One or two lines about this print.]" style="--hue: #1A93A6">
+              <button class="prints-tile" type="button" aria-pressed="false" aria-label="Squirtle, December 2019" data-model="squirtle" data-title="Squirtle" data-date="Dec 2019" data-long-date="December 2019" data-polygons="2973" data-view="0.6 0.35" data-ramp="#0E2E36,#1A93A6,#7ED0DA,#D8F1F3" data-note="A birthday present for a colleague. Fun experience and my second 3D sculpture." style="--hue: #1A93A6">
                 <picture><source media="(max-width: 1110px)" srcset="assets/prints/squirtle-27.png?v=2"><img src="assets/prints/squirtle-61.png?v=2" alt="" width="61" height="61" loading="lazy" decoding="async"></picture>
               </button>
-              <button class="prints-tile" type="button" aria-pressed="false" aria-label="Whitty, August 2021" data-model="whitty" data-title="Whitty" data-date="Aug 2021" data-long-date="August 2021" data-polygons="1998" data-view="3.6 0.35" data-ramp="#3A1806,#C84A00,#F29A5C,#FCDFC8" data-note="[One or two lines about this print.]" style="--hue: #C84A00">
+              <button class="prints-tile" type="button" aria-pressed="false" aria-label="Whitty, August 2021" data-model="whitty" data-title="Whitty" data-date="Aug 2021" data-long-date="August 2021" data-polygons="1998" data-view="3.6 0.35" data-ramp="#3A1806,#C84A00,#F29A5C,#FCDFC8" data-note="Another present! Based on a character from a silly game." style="--hue: #C84A00">
                 <picture><source media="(max-width: 1110px)" srcset="assets/prints/whitty-27.png?v=2"><img src="assets/prints/whitty-61.png?v=2" alt="" width="61" height="61" loading="lazy" decoding="async"></picture>
               </button>
-              <button class="prints-tile" type="button" aria-pressed="false" aria-label="Kerbal, April 2014" data-model="kerbal" data-title="Kerbal" data-date="Apr 2014" data-long-date="April 2014" data-polygons="16128" data-view="0.6 0.35" data-ramp="#22163D,#7048B8,#AE94DF,#E8DFF7" data-note="[One or two lines about this print.]" style="--hue: #7048B8">
+              <button class="prints-tile" type="button" aria-pressed="false" aria-label="Kerbal, April 2014" data-model="kerbal" data-title="Kerbal" data-date="Apr 2014" data-long-date="April 2014" data-polygons="16128" data-view="0.6 0.35" data-ramp="#22163D,#7048B8,#AE94DF,#E8DFF7" data-note="Another present, but this time for a [KSP](https://www.mobygames.com/game/70681/kerbal-space-program/) fan." style="--hue: #7048B8">
                 <picture><source media="(max-width: 1110px)" srcset="assets/prints/kerbal-27.png?v=2"><img src="assets/prints/kerbal-61.png?v=2" alt="" width="61" height="61" loading="lazy" decoding="async"></picture>
               </button>
               </div>
@@ -316,7 +323,7 @@
           <div class="reading-panel">
             <div class="reading-head">
               <h2 class="reading-title" id="reading-title">Reading</h2>
-              <p class="reading-lead">Here's a select list of books I personally enjoyed reading. Pick any book from the shelf!</p>
+              <p class="reading-lead">Here's a select list of books I personally enjoyed reading. <b>Pick any book</b> from the shelf!</p>
             </div>
             <div class="reading-card" aria-live="polite">
               <img class="reading-cover" src="assets/reading/el-pensador-intruso.png" alt="" width="32" height="48" loading="lazy" decoding="async">

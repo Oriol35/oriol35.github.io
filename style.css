@@ -1307,6 +1307,44 @@ a.contact-link:focus-visible {
   line-height: 1.6;
 }
 
+/* Markup inside a note (see richText in the script): bold words, and links
+   that look like the rest of the page's links. */
+.nowrap {
+  white-space: nowrap;
+}
+
+.pixel-note strong,
+.game-quote strong,
+.prints-note strong,
+:is(.pixel-lead, .games-lead, .prints-lead) strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.pixel-note a,
+.game-quote a,
+.prints-note a,
+:is(.pixel-lead, .games-lead, .prints-lead) a {
+  margin: 0 -2px;
+  padding: 0 2px;
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+
+.pixel-note a:hover,
+.pixel-note a:focus-visible,
+.game-quote a:hover,
+.game-quote a:focus-visible,
+.prints-note a:hover,
+.prints-note a:focus-visible,
+:is(.pixel-lead, .games-lead, .prints-lead) a:hover,
+:is(.pixel-lead, .games-lead, .prints-lead) a:focus-visible {
+  color: var(--hover-text);
+  background: var(--hover-surface);
+}
+
 /* The fill of the rectangle behind the pixel art text. */
 .pixel {
   --panel-fill: #fffaf6;
@@ -2210,7 +2248,8 @@ a.contact-link:focus-visible {
 }
 
 /* An author's name links to their Wikipedia page, like the Open Library link. */
-.reading-author a {
+.reading-author a,
+.reading-lead a {
   margin: 0 -3px;
   padding: 0 3px;
   color: inherit;
@@ -2220,7 +2259,9 @@ a.contact-link:focus-visible {
 }
 
 .reading-author a:hover,
-.reading-author a:focus-visible {
+.reading-author a:focus-visible,
+.reading-lead a:hover,
+.reading-lead a:focus-visible {
   color: var(--reading-text);
   background: var(--reading-line);
 }

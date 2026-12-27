@@ -407,6 +407,55 @@ techBody.addEventListener("pointerleave", hideGrid);
   layout();
 })();
 
+// Notes can carry a little markup, written straight into their data-note:
+// **bold** and [text](https://link). Links open in a new tab, and a link that
+// is part of a longer word (as in "[rogue-like](…)-ish") keeps the whole word
+// on one line. Everything else stays plain text, so a note can never inject
+// HTML.
+function richText(text) {
+  const nodes = [];
+  const pattern = /\*\*(.+?)\*\*|\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g;
+  let last = 0;
+  for (const match of text.matchAll(pattern)) {
+    if (match.index > last) nodes.push(text.slice(last, match.index));
+    if (match[1] != null) {
+      const strong = document.createElement("strong");
+      strong.textContent = match[1];
+      nodes.push(strong);
+    } else if (/^https?:\/\//.test(match[3])) {
+      const a = document.createElement("a");
+      a.href = match[3];
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = match[2];
+      nodes.push(a);
+    } else {
+      nodes.push(match[2]);
+    }
+    last = match.index + match[0].length;
+  }
+  if (last < text.length) nodes.push(text.slice(last));
+  // Glue a link to the letters touching it on either side.
+  for (let i = 0; i < nodes.length; i++) {
+    if (!(nodes[i] instanceof HTMLAnchorElement)) continue;
+    const before = typeof nodes[i - 1] === "string" ? nodes[i - 1].match(/\S+$/)?.[0] ?? "" : "";
+    const after = typeof nodes[i + 1] === "string" ? nodes[i + 1].match(/^\S+/)?.[0] ?? "" : "";
+    // Punctuation never splits from its word anyway: only letters and digits
+    // (the "-ish" in "rogue-like-ish") need gluing.
+    if (!/[\p{L}\p{N}]/u.test(before + after)) continue;
+    const word = document.createElement("span");
+    word.className = "nowrap";
+    word.append(before, nodes[i], after);
+    if (before) nodes[i - 1] = nodes[i - 1].slice(0, -before.length);
+    if (after) nodes[i + 1] = nodes[i + 1].slice(after.length);
+    nodes[i] = word;
+  }
+  return nodes.filter((n) => n !== "");
+}
+
+// The section intros on the Artistic page take the same markup as the notes.
+document.querySelectorAll(".pixel-lead, .games-lead, .prints-lead, .reading-lead").forEach((lead) => lead.replaceChildren(...richText(lead.textContent)));
+
 // Artistic: Pixel art slideshow. The strip snaps to one piece per slide and can
 // be swiped or scrolled sideways. The whole line under it is one target: a press
 // anywhere picks the nearest piece and dragging scrubs, so nobody has to aim at a
@@ -468,7 +517,7 @@ techBody.addEventListener("pointerleave", hideGrid);
     count.textContent = `${pad(index + 1)} / ${pad(total)}`;
     name.textContent = mark.dataset.title;
     date.textContent = mark.dataset.date;
-    note.textContent = mark.dataset.note;
+    note.replaceChildren(...richText(mark.dataset.note ?? ""));
     note.scrollTop = 0;
     track.setAttribute("aria-valuenow", String(index + 1));
     track.setAttribute("aria-valuetext", `${mark.dataset.title}, ${mark.dataset.date}, ${index + 1} of ${total}`);
@@ -719,6 +768,8 @@ document.querySelectorAll(".dither").forEach((layer) => {
   const list = document.querySelector(".games-list");
   if (!list) return;
   const count = document.querySelector(".games-count");
+  // Quotes use the same **bold** and [text](link) markup as the pixel art notes.
+  list.querySelectorAll(".game-quote").forEach((quote) => quote.replaceChildren(...richText(quote.textContent)));
   const key = (item) => item.querySelector(".game-title").firstChild.textContent.trim().replace(/^the\s+/i, "");
   const items = [...list.querySelectorAll(".game")].sort((a, b) => key(a).localeCompare(key(b), "en", { sensitivity: "base" }));
   items.forEach((item) => list.append(item));
@@ -837,7 +888,7 @@ document.querySelectorAll(".dither").forEach((layer) => {
     name.textContent = tile.dataset.title;
     date.textContent = tile.dataset.date;
     polygons.textContent = `· ${Number(tile.dataset.polygons).toLocaleString("en")} polygons`;
-    note.textContent = tile.dataset.note;
+    note.replaceChildren(...richText(tile.dataset.note ?? ""));
     note.scrollTop = 0;
     setState();
   }
@@ -1334,24 +1385,21 @@ document.querySelectorAll(".dither").forEach((layer) => {
   const lines = [
     "Wait for more books to come!",
     "Any page now…",
-    "Slow and steady fills shelves.",
-    "I'm saving this spot for you.",
-    "One page a day, like me.",
+    "Slow and steady, I'm not used to rushing books.",
+    "I'm saving this spot for you!",
     "Shh… someone is reading.",
-    "I've read every spine twice.",
-    "This shelf won't fill itself.",
-    "I left a trail. Bookmarks too.",
-    "Done already? I'm still here.",
-    "Careful, the plank is mine.",
-    "Spoilers move faster than me.",
-    "I'd read too, but no thumbs.",
+    "I think I'm getting bored.",
+    "This shelf won't fill itself, you know.",
+    "I left some bookmarks. Hope it's not a big mess.",
+    "Bored of clicking already?",
+    "Careful, this plank is mine.",
+    "I'd read too, but I'ts hard with no thumbs.",
     "Is the next one about snails?",
-    "Lots of room. Take your time.",
+    "Lots of room space. Not for long tho...",
     "I'm a slow reader, apparently.",
-    () => `Page ${books[0].dataset.page ?? "…"}? Faster than me.`,
+    () => `Page ${books[0].dataset.page ?? "…"}? I'm faster.`,
     "Dust? Never heard of it.",
-    "My shell is full of footnotes.",
-    "Keep going, I'll wait here.",
+    "Keep reading, I'll wait here.",
   ];
   for (let i = lines.length - 1; i > 1; i--) {
     const j = 1 + Math.floor(Math.random() * i);
