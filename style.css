@@ -2786,18 +2786,19 @@ a.contact-link:focus-visible {
     font-size: 22px;
   }
 
-  /* Bigger spines, so the titles can be read without zooming in. */
+  /* Bigger spines, easier to press and to read. */
   .reading-shelves {
-    grid-template-columns: repeat(auto-fill, 54px);
+    grid-template-columns: repeat(auto-fill, 47px);
   }
 
   .book {
-    width: 54px;
+    width: 47px;
     height: calc(var(--book-height) + 46px);
   }
 
   .book-title {
-    font-size: 21px;
+    font-size: 18px;
+    letter-spacing: 0.2px;
   }
 
   .reading-brackets {
