@@ -249,7 +249,8 @@ techBody.addEventListener("pointermove", (event) => {
 techBody.addEventListener("pointerleave", hideGrid);
 
 // Artistic intro: Conway's Game of Life, seeded with the name drawn in 3x3 cells.
-// It starts paused, runs only while on screen, and wraps at the edges.
+// It starts paused, runs only while on screen, and wraps at the edges. On
+// desktop a click drops an R-pentomino to wake the board up.
 (() => {
   const canvas = document.querySelector(".life-canvas");
   if (!canvas) return;
@@ -377,6 +378,28 @@ techBody.addEventListener("pointerleave", hideGrid);
     seed();
     draw();
   }
+
+  // On desktop, a click drops an R-pentomino centred where you click (wrapping
+  // at the edges like the board). It is only five cells, but it runs for over a
+  // thousand generations on its own, spreading in a messy, organic way before it
+  // settles. The rules stay Conway's. Each click turns or flips it at random, so
+  // no two blooms look the same.
+  const mouse = matchMedia("(hover: hover) and (pointer: fine) and (min-width: 761px)");
+  const rPentomino = [[0, -1], [1, -1], [-1, 0], [0, 0], [0, 1]];
+  canvas.addEventListener("pointerdown", (event) => {
+    if (event.pointerType !== "mouse" || event.button !== 0 || !mouse.matches) return;
+    const box = canvas.getBoundingClientRect();
+    const cx = Math.floor(((event.clientX - box.left) / box.width) * cols);
+    const cy = Math.floor(((event.clientY - box.top) / box.height) * rows);
+    const turns = Math.floor(Math.random() * 4);
+    const flip = Math.random() < 0.5 ? -1 : 1;
+    for (let [dx, dy] of rPentomino) {
+      dx *= flip;
+      for (let k = 0; k < turns; k++) [dx, dy] = [-dy, dx];
+      cells[((cy + dy + rows) % rows) * cols + ((cx + dx + cols) % cols)] = 1;
+    }
+    draw();
+  });
 
   playButton.addEventListener("click", () => setPlaying(!playing));
   resetButton.addEventListener("click", () => {

@@ -1158,6 +1158,13 @@ a.contact-link:focus-visible {
   image-rendering: pixelated;
 }
 
+/* With a mouse, a click drops an R-pentomino (see the script). */
+@media (hover: hover) and (pointer: fine) and (min-width: 761px) {
+  .life-canvas {
+    cursor: crosshair;
+  }
+}
+
 .life-bar {
   display: flex;
   flex-wrap: wrap;
