@@ -493,6 +493,7 @@ document.querySelectorAll(".pixel-lead, .games-lead, .prints-lead, .reading-lead
   const count = section.querySelector(".pixel-count");
   const name = section.querySelector(".pixel-name");
   const date = section.querySelector(".pixel-date");
+  const size = section.querySelector(".pixel-size");
   const note = section.querySelector(".pixel-note");
   const total = marks.length;
   const pad = (n) => String(n).padStart(2, "0");
@@ -540,6 +541,8 @@ document.querySelectorAll(".pixel-lead, .games-lead, .prints-lead, .reading-lead
     count.textContent = `${pad(index + 1)} / ${pad(total)}`;
     name.textContent = mark.dataset.title;
     date.textContent = mark.dataset.date;
+    const image = images[index];
+    size.textContent = `· ${image.getAttribute("width")} × ${image.getAttribute("height")} px`;
     note.replaceChildren(...richText(mark.dataset.note ?? ""));
     note.scrollTop = 0;
     track.setAttribute("aria-valuenow", String(index + 1));
