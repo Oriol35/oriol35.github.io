@@ -2613,6 +2613,8 @@ a.contact-link:focus-visible {
 
 .book-title {
   display: block;
+  /* One line wide. Firefox only centres vertical text with a set width. */
+  width: 1em;
   height: 100%;
   margin: 0 auto;
   overflow: hidden;
