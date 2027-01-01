@@ -169,10 +169,21 @@ arrows.forEach((arrow) => {
   arrow.addEventListener("click", () => goTo(current + Number(arrow.dataset.step)));
 });
 
+// These controls use the arrow keys themselves, but only when reached with Tab.
+// After a click or a drag the focus goes back to the world, so the arrows keep
+// moving between worlds.
+const arrowControls = ".snap-track, .pixel-nav, .prints-stage, .reading-shelves";
+
+document.addEventListener("pointerup", (event) => {
+  if (event.pointerType !== "mouse") return;
+  const world = document.activeElement?.closest(arrowControls)?.closest(".world");
+  world?.focus({ preventScroll: true });
+});
+
 document.addEventListener("keydown", (event) => {
   if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
-  if (event.target.closest?.(".snap-track, .pixel-nav, .prints-stage, .reading-shelves")) return;
   if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+    if (event.target.closest?.(arrowControls)) return;
     event.preventDefault();
     goTo(current + (event.key === "ArrowLeft" ? -1 : 1));
   }
