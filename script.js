@@ -15,22 +15,45 @@ const idle = window.requestIdleCallback?.bind(window) ?? ((run) => setTimeout(ru
 // The world on screen paints first. The other two are left out of that first
 // paint (see .starting in the stylesheet) and what they need is queued here,
 // then run one piece per frame, so a slow phone shows the page sooner and stays
-// responsive. Opening another world before that is done finishes it at once.
+// responsive. Opening another world before that is done runs only what that world
+// shows first; the rest waits for the slide to end.
 const queue = [];
-const later = (run) => queue.push(run);
+// Pass a world's name for a piece that world needs as soon as it is opened.
+const later = (run, first) => queue.push({ run, first });
+
+// True while the page slides from one world to another, by tab or by finger.
+// Nothing heavy should run then: it would make the slide stutter.
+let lastSlide = -Infinity;
+const sliding = () => moving || performance.now() - lastSlide < 150;
+
+// Runs something slow once the fonts are in, the page is idle and nothing slides.
+function whenQuiet(run) {
+  document.fonts.ready.then(function attempt() {
+    if (sliding()) setTimeout(attempt, 100);
+    else idle(() => (sliding() ? attempt() : run()));
+  });
+}
 
 // First in the queue: lay out the hidden worlds, one per frame.
 worlds.slice(1).forEach((world) => later(() => (world.style.contentVisibility = "visible")));
 
 function finishStart() {
   root.classList.remove("starting");
-  while (queue.length) queue.shift()();
+  while (queue.length) queue.shift().run();
+}
+
+// What a world needs on screen before the slide to it starts.
+function prepare(world) {
+  world.style.contentVisibility = "visible";
+  for (let i = queue.length - 1; i >= 0; i--) {
+    if (queue[i].first === world.dataset.world) queue.splice(i, 1)[0].run();
+  }
 }
 
 function continueStart() {
   requestAnimationFrame(() => setTimeout(() => {
     if (!queue.length) return root.classList.remove("starting");
-    queue.shift()();
+    if (!sliding()) queue.shift().run();
     continueStart();
   }));
 }
@@ -97,7 +120,7 @@ function slideTo(left) {
 
 function goTo(index) {
   if (index < 0 || index >= worlds.length) return;
-  finishStart();
+  prepare(worlds[index]);
   slideTo(index * rail.clientWidth);
   history.replaceState(null, "", `#${worlds[index].id}`);
   setCurrent(index);
@@ -112,6 +135,8 @@ function syncCurrent() {
 }
 
 rail.addEventListener("scroll", () => {
+  // A jump straight to a world (a link, a resize) lands on it at once: no slide.
+  if (Math.abs(rail.scrollLeft - current * rail.clientWidth) > 1) lastSlide = performance.now();
   if (!moving) syncCurrent();
 }, { passive: true });
 
@@ -454,7 +479,7 @@ later(() => {
   });
 
   layout();
-});
+}, "artistic");
 
 // Notes can carry a little markup, written straight into their data-note:
 // **bold** and [text](https://link). Links open in a new tab, and a link that
@@ -746,9 +771,21 @@ document.querySelectorAll(".dither").forEach((layer) => later(() => {
       colFx[x] = smooth(x / grid - colX0[x]);
     }
     const fadeSq = 40 * 40;
+    // The noise only has a value per 14-cell corner, so the corners above and
+    // below are worked out once per band of rows, not once per pixel.
+    const corners = Math.floor((w - 1) / grid) + 2;
+    const cornerRow = (iy) => Float64Array.from({ length: corners }, (_, ix) => hash(ix, iy));
+    let band = null;
+    let above;
+    let below;
     for (let y = 0; y < h; y++) {
       const wy = y + offset;
       const y0 = Math.floor(wy / grid);
+      if (y0 !== band) {
+        band = y0;
+        above = cornerRow(y0);
+        below = cornerRow(y0 + 1);
+      }
       const fy = smooth(wy / grid - y0);
       // A section marked data-fade-top (the one under the hero) fades the
       // pattern in over its first 48 cells, so the plain hero dithers into it.
@@ -780,8 +817,8 @@ document.querySelectorAll(".dither").forEach((layer) => later(() => {
         if (nearSq < 1) continue;
         const x0 = colX0[x];
         const fx = colFx[x];
-        const top = hash(x0, y0) * (1 - fx) + hash(x0 + 1, y0) * fx;
-        const bottom = hash(x0, y0 + 1) * (1 - fx) + hash(x0 + 1, y0 + 1) * fx;
+        const top = above[x0] * (1 - fx) + above[x0 + 1] * fx;
+        const bottom = below[x0] * (1 - fx) + below[x0 + 1] * fx;
         const fade = nearSq < fadeSq ? Math.sqrt(nearSq) / 40 : 1;
         const density = (top * (1 - fy) + bottom * fy) * 0.6 * fade * fadeIn;
         if (inkRow[x % 4] / 16 < density) out[y * w + x] = ink;
@@ -799,14 +836,23 @@ document.querySelectorAll(".dither").forEach((layer) => later(() => {
   }
 
   // Height counts too: a panel can move when the section only gets taller or
-  // shorter (the pixel art viewer follows the screen's height). A section that
-  // changes off screen is redrawn when it comes back into view.
+  // shorter (the pixel art viewer follows the screen's height).
   let drawnSize = "";
-  function refreshGround(ahead = false) {
-    const size = `${section.clientWidth}x${section.clientHeight}`;
-    if (size === drawnSize || !(ahead || onScreen())) return;
+  const sizeNow = () => `${section.clientWidth}x${section.clientHeight}`;
+  function refreshGround() {
+    const size = sizeNow();
+    if (size === drawnSize) return;
     drawnSize = size;
     drawDither();
+  }
+
+  // Drawing as the world slides in would make the slide stutter. So a section
+  // off screen is drawn ahead, once its size settles and the page is quiet: the
+  // first time, and again when something (a late font, say) moves its layout.
+  let aheadTimer;
+  function drawAhead() {
+    clearTimeout(aheadTimer);
+    aheadTimer = setTimeout(() => whenQuiet(refreshGround), 100);
   }
 
   let queued = false;
@@ -815,14 +861,11 @@ document.querySelectorAll(".dither").forEach((layer) => later(() => {
     queued = true;
     requestAnimationFrame(() => {
       queued = false;
-      refreshGround();
+      if (sizeNow() === drawnSize) return;
+      if (onScreen() && !sliding()) refreshGround();
+      else drawAhead();
     });
   }
-  // The first drawing is the slowest, and doing it as the world slides in makes
-  // the slide stutter. So each section is drawn ahead, while the page is idle.
-  document.fonts.ready.then(() => idle(() => {
-    if (!drawnSize) refreshGround(true);
-  }));
   new IntersectionObserver(schedule).observe(section);
   rail.addEventListener("scroll", schedule, { passive: true });
   world.addEventListener("scroll", schedule, { passive: true });
@@ -1610,7 +1653,8 @@ later(() => {
       section.dataset.seen = "";
     }
     // Also catches up on a resize that happened off screen.
-    drawGround();
+    if (sliding()) drawAhead();
+    else drawGround();
     if (!frame && !still.matches) frame = requestAnimationFrame(tick);
   }
   new IntersectionObserver(check).observe(section);
@@ -1626,13 +1670,13 @@ later(() => {
   function drawAhead() {
     if (aheadQueued) return;
     aheadQueued = true;
-    document.fonts.ready.then(() => idle(() => {
+    whenQuiet(() => {
       aheadQueued = false;
       drawGround();
-    }));
+    });
   }
 
-  // Redraws at most once a frame, and only on screen (check() catches up later).
+  // Redraws at most once a frame on screen, and while the page is quiet off it.
   let groundQueued = false;
   function queueGround() {
     if (!seen) return drawAhead();
@@ -1640,7 +1684,8 @@ later(() => {
     groundQueued = true;
     requestAnimationFrame(() => {
       groundQueued = false;
-      if (onScreen()) drawGround();
+      if (onScreen() && !sliding()) drawGround();
+      else drawAhead();
     });
   }
   new ResizeObserver(() => {
